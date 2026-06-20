@@ -1,0 +1,525 @@
+---
+title: 'Single case analysis in neuropsychology: an Empirical Bayesian perspective'
+author:
+  - Michele Scandola^[Department of Humans Sciences, University of Verona, michele.scandola@univr.it]
+  - Sylia Makhloufi^[University of Béjaïa, sylia.makhloufi@univ-bejaia.dz]
+date: "`r Sys.Date()`"
+output: word_document
+bibliography: "bibliography.bib"
+csl: apa.csl
+link-citations: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+
+library( DiagrammeR )
+library( brms )
+```
+
+## Abstract
+
+Single cases in neuropsychology remain a valid and vital resource for scientific enquiry. However, the statistical analysis of single-case data is still limited, not only because of the specific nature of single-case observations, but also because available methods are not always suited to complex experimental designs. Bayesian Multilevel Single Case models provided a tool that introduced the flexibility of linear mixed-model designs into single-case analysis. Moreover, their Bayesian framework naturally allowed the possibility to test evidence in favour of both the null and the alternative hypothesis. However, this proposal also presents some criticalities. In particular, within this methodology, probability has a subjective interpretation, and the results are therefore not only dependent on the observed differences between the single case and the control group, but also on the prior beliefs of the researcher. Here, we propose a novel tool that, using an empirical-Bayesian approach, derives the prior distributions from the control sample and uses them to test the single case. In this way, with the Empirical Bayesian Multilevel Single Case (EBMSC) model the interpretation of probability is directly linked to the differences between the control group and the single case, making the inferential procedure more closely aligned with the classical logic of single-case neuropsychology.
+
+#### Keywords:
+
+- Single case analysis
+- Empirical Bayes
+- Multilevel models
+- Bayesian statistics
+- Neuropsychology
+
+## Introduction
+
+Since the earliest anatomo-clinical observations, single-case studies have represented a central methodological approach in neuropsychology, providing foundational evidence for brain–behaviour relationships [@BisiachLuzzatti1978; @ScovilleMilner1957; @Finger1994; @Broca1861] and continuing to inform the discipline today [@ThiebautDeSchottenEtAl2015].
+
+This methodology is still highly relevant because, as recently proposed by Nickels and colleagues [@nickels2022single], single cases can reveal patterns of preserved and impaired performance that are difficult, or sometimes impossible, to observe in group averages. Indeed, Nickels and colleagues [@nickels2022single] argued that neuropsychological deficits provide “windows into typical perceptual and/or cognitive processes”: when a specific function is selectively impaired while others remain preserved, the resulting dissociation can constrain theories of normal cognition and can be valuable also in distinguishing between competing theories. For example, evidence from individuals who can write words that they cannot say challenges the obligatory phonological mediation account, according to which writing necessarily depends on retrieving the spoken form of a word. Such dissociations support models in which orthographic word forms can be accessed directly from meaning, without obligatory mediation through phonology [@RappBenzingCaramazza1997].
+
+To better understand the vitality of single cases, we describe some recent works in neuropsychology.
+
+Single cases have been extremely useful to gain specific insights into rare neuropsychological conditions, such as Gerstmann’s syndrome, a debated syndrome associated with left-right disorientation, finger agnosia, dyscalculia, and dysgraphia, typically related to damage to the left angular gyrus [@BertagnoliEtAl2025]. However, its rarity, together with the difficulty of finding all symptoms in the same patient in the absence of comorbidities, has led to the hypothesis that the simultaneous occurrence of the tetrad of symptoms does not represent a unique syndrome, but is either simply coincidental or due to the anatomical proximity of the different networks mediating these four functions [@BertagnoliEtAl2025].
+
+Ranzini and colleagues [@RanziniEtAl2023], using a single case with left parietal damage and the full Gerstmann symptoms, provided evidence that Gerstmann’s syndrome may arise from the disconnection of intraparietal white matter tracts rather than from damage to a single multifunctional cortical region. Lesion mapping and tractography showed disruption of intraparietal connections involving the angular gyrus, supramarginal gyrus, postcentral gyrus, and superior parietal lobule, together with fronto-parietal long-range tracts such as the superior longitudinal fasciculus.
+
+Moreover, Bertagnoli and colleagues [@BertagnoliEtAl2025], using repeated neuropsychological assessments in a single patient with Gerstmann’s syndrome and limb apraxia after left hemisphere damage, provided converging clinical and anatomical evidence for a core parietal network underlying Gerstmann symptoms. The patient showed persistent agraphia, acalculia, left-right disorientation, and finger agnosia across subacute and chronic phases, in the absence of broader sensorimotor or cognitive deficits. Lesion and disconnection analyses implicated the left superior and inferior parietal cortices, intraparietal regions, parietal white matter, and fronto-parietal tracts, while the involvement of the three branches of the superior longitudinal fasciculus may explain the co-occurrence of limb apraxia. The two studies support the view that Gerstmann’s syndrome depends on damage to a distributed left parietal and fronto-parietal network rather than on a single isolated cortical locus [@RanziniEtAl2023; @BertagnoliEtAl2025].
+
+Other single-case studies have underlined the importance of the body and concreteness in memory, in particular by studying patients with memory deficits.
+
+More specifically, Meyer and colleagues [@MeyerEtAl2025] studied a single amnesic patient with rare bilateral hippocampal damage. The patient showed that bodily self-consciousness modulates episodic autobiographical memory encoding and later retrieval. In contrast to the usual memory benefit of embodied encoding observed in controls, the patient was selectively worse at recollecting information encoded in embodied compared with disembodied states, especially when recalling the perspective experienced during encoding.
+
+Akaike and colleagues [@AkaikeEtAl2026], using a single case of autotopagnosia in a patient with probable Alzheimer’s disease, provided evidence that body-part localization can be selectively impaired despite preserved body-part naming, general semantic knowledge, and visual recognition of body parts. The patient failed to localize body parts across multiple formats, including his own body, another person’s body, and a full-body diagram, and also showed impaired language-only judgments of spatial relations between body parts.
+
+Gerosa and colleagues [@GerosaEtAl2023], using a single case of Alzheimer’s dementia, showed that perseverations in target-cancellation tasks can be modulated by the nature of the task stimuli. The patient produced more perseverations and false alarms during line-cancellation than fork-cancellation trials, suggesting that abstract stimuli increased the difficulty of response inhibition and semantic-representational control.
+
+These three studies show how memory deficits, body/object representation, and stimulus concreteness can interact, showing that memory deficits can impair body representation and/or reduce embodied memory advantages [@AkaikeEtAl2026; @MeyerEtAl2025], while the presence of concrete objects may reduce the severity of perseverative behaviour [@GerosaEtAl2023].
+
+Interestingly, memory has not only been studied when impaired, but also when it is exceptional. Santangelo and colleagues [@SantangeloEtAl2021], using a longitudinal single case of a 75-year-old individual with highly superior autobiographical memory, showed that exceptional autobiographical memory can be preserved across physiological aging without apparent decline. The participant’s memory performance was more than three standard deviations above controls and remained stable over a five-year follow-up. Functional imaging during memory retrieval showed recruitment of a broad prefrontal and temporo-parietal network, with stronger activation for memories rated as less vividly relived, suggesting compensatory mechanisms similar to those observed in younger individuals with highly superior autobiographical memory. This case therefore suggests that autobiographical memory models should account not only for age-related decline, but also for rare profiles of preserved or enhanced memory functioning in aging [@SantangeloEtAl2021].
+
+Single cases have also contributed to advances in the understanding of limb apraxia. For example, Metzgar and colleagues [@MetzgarEtAl2022] proposed two different subtypes of limb apraxia, one characterised by impairments in meaningless gesture imitation, and another by impairments in pantomime of tool use, with distinct patterns of lesion-induced structural disconnection. This evidence is consistent with the ventro-dorsal pathway supporting key aspects of tool-use pantomime, and the dorso-dorsal pathway supporting key aspects of meaningless gesture imitation [@MetzgarEtAl2022].
+
+Moreover, Rounis and colleagues [@RounisEtAl2024] examined two single cases with severe limb apraxia, showing partially distinct disconnection profiles: posterior interhemispheric disconnection for meaningless gesture imitation, and temporal-frontal disconnection through the fornix, rostrum of the corpus callosum, and anterior cingulum for meaningful gesture production. These single-case findings were consistent with the broader group-level disconnectome analyses, in which meaningless gesture imitation deficits were associated with posterior interhemispheric disconnection involving occipital regions, the splenium of the corpus callosum, and the inferior longitudinal fasciculus, whereas gesture production deficits showed a trend toward left fornix disconnection.
+
+Taken together, these studies suggest that limb apraxia arises from damage to partially dissociable action pathways, providing preliminary support for a two-route account of apraxia in which perceptual “direct” and conceptual “indirect” routes contribute differently to pantomime/meaningful tool-related actions and meaningless gesture imitation [@MetzgarEtAl2022; @RounisEtAl2024].
+
+Salvato and colleagues [@SalvatoEtAl2023], using a single case of somatoparaphrenia, showed that self-administered tactile stimulation can temporarily improve body ownership for the dis-owned hand. During self-touch, the patient became more accurate in explicitly recognizing the left hand as their own, suggesting a partial restoration of explicit body ownership. At the implicit level, however, both the patient’s hand and the experimenter’s hand were perceived as more self-related during tactile stimulation than in vision-only conditions. This pattern suggests that self-touch contributes to maintaining a coherent body representation, while also showing that explicit and implicit aspects of body ownership can dissociate in somatoparaphrenia [@SalvatoEtAl2023].
+
+Thus, the vitality and theoretical relevance of neuropsychological single cases are difficult to question. However, single cases are not only pertinent to neuropsychology, but also to other scientific fields, such as experimental clinical psychology [@tate2019single], behavioural analysis [@PeroneHursh2013], special education [@HornerEtAl2005], speech and language therapy [@ByiersReichleSymons2012], and other fields.
+
+### The Statistical Analysis of Single Cases
+
+The statistical assessment of single cases in neuropsychology has traditionally relied on two main approaches. The first is based on standardized neuropsychological tests for which normative data are available. In this framework, the performance of a patient is compared with cut-off scores derived from a healthy population, as in classical tests assessing language comprehension, short-term memory, or other cognitive functions. This approach has the important advantage of being easy to apply in clinical settings and of providing an immediate indication of whether a patient’s performance falls within or outside the expected range.
+
+However, normative cut-offs also have important limitations. Since they are usually computed on healthy samples, their specificity can be estimated, whereas their sensitivity is less clear when patient data are not included in the definition of the threshold. In other words, these cut-offs can indicate how well healthy individuals are classified as unimpaired, but they do not necessarily provide a direct estimate of how accurately impaired performances are detected. More refined procedures, such as those based on item-response theory and receiver-operating characteristic analyses, can provide cut-offs that take into account both specificity and sensitivity. Nevertheless, these methods require large samples of both healthy participants and patients, and this is often difficult to achieve in neuropsychological conditions that are rare or highly heterogeneous.
+
+A second and highly influential approach was introduced by Crawford and colleagues, following the statistical work of Rohlf and Sokal. This approach is now widely used for the quantitative comparison between a single patient and a control group. The core idea is not to compare the patient with an abstract population distribution, but with a relatively small group of control participants who performed the same task. In Crawford’s t-test, the single patient is treated as a sample of N = 1 and is compared with the control group by means of a Student’s t distribution. This framework has represented a major methodological advance because it allows researchers to evaluate single-case performance while maintaining control over Type I and Type II errors [@RohlfSokal1995; @CrawfordHowellGarthwaite1998; @CrawfordGarthwaite2005a; @CrawfordGarthwaite2005b; @CrawfordGarthwaitePorter2010].
+
+Over time, Crawford and colleagues extended this approach to address more complex questions. These developments made it possible to compare a patient and controls across two tasks or conditions, and to evaluate dissociations within the same design [@CrawfordGarthwaite2007]. Moreover, Bayesian extensions of the method allowed the computation of credible intervals around the estimated abnormality of the patient’s performance [@CrawfordGarthwaitePorter2010]. These tools have been particularly important for neuropsychology because they make it possible to analyse non-standard experimental tasks, which are often necessary when studying rare or theoretically informative clinical cases.
+
+Despite these advantages, the Crawford approach still presents some limitations. First, it is not well suited to experimental designs including several factors, multiple conditions, or complex dependency structures. Second, when several single-case tests are applied within the same study, each comparison is treated as independent from the others. This assumption is not always appropriate, especially in repeated-measure designs, where observations from the same patient and the same controls are structurally related. Although corrections for multiple comparisons can reduce the inflation of Type I error, they also reduce the power of the analysis, which is already limited in single-case research. Third, even when implemented within a Bayesian framework, the available outputs do not always provide a direct and simple way to evaluate evidence in favour of the null hypothesis. This is clinically relevant because, in many cases, it is important not only to detect whether a patient differs from controls, but also to assess whether the patient’s performance can be considered comparable to that of the control group. Finally, these methods are mainly designed for interval-level variables and are less appropriate for other common outcomes in experimental neuropsychology, such as accuracy data, ordinal responses, or repeated trial-level measures.
+
+Starting from these limitations, the Bayesian Multilevel Single Case Analysis methodology (`bmscstan`, available at <https://github.com/michelescandola/bmscstan>) was recently proposed [@ScandolaRomano2021] and has been used in different single-case studies, such as the study by Mejia and colleagues [@MejiaEtAl2025]. This methodology employs a Bayesian framework and analyses, within the same model, the data of the control group, the data of the single case, and the differences between the estimates from the control group and the single case. It allows researchers to study complex experimental designs with multiple factors and levels by applying multilevel methods to single-case analysis [@GelmanHill2006; @PinheiroBates2000; @Stroup2012]. In this framework, fixed effects, or population-level effects, and random effects, or group-level effects, can be included in the same model. Results are expressed in terms of Bayes Factors [@KassRaftery1995; @Raftery1995], making it possible to evaluate whether the effect observed in the single case differs from that observed in the control group, supporting the alternative hypothesis, or whether it is compatible with the same statistical population as the control group, supporting the null hypothesis. The model also allows control over prior distributions: the researcher can select Gaussian, Cauchy, or Student’s t distributions for the priors of the fixed effects, and can also define their scale parameter.
+
+The model was validated using simulations involving simple and double dissociation designs, showing better performance than Crawford’s methodology in terms of Type I, Type II, Type S, and Type M errors [@GelmanCarlin2014].
+
+However, the `bmscstan` model still presents some limitations. First, it may be difficult for neuropsychologists, including researchers in the neuropsychological field, to have a clear a priori expectation about which prior distribution should be selected. This problem is relevant because the same prior structure is used for the control group, the single case, and their differences, without allowing a specific differentiation among these components.
+
+Second, this methodology requires the single case and the control group to follow the same experimental design. This requirement can be problematic when the single case is assessed longitudinally, whereas the control group provides only a baseline performance measured once. In this situation, the design cannot be directly analysed using `bmscstan`, unless the researcher artificially creates a longitudinal structure for the control group by repeating the same data across several time points. This solution would not reflect real repeated measurements and could introduce an artificial dependency structure in the data.
+
+Finally, there is a more conceptual problem involving the nature of the prior distributions. The prior distributions chosen in bmscstan can be considered as fully Bayesian priors, in which the interpretation of probability is subjective [@deFinetti]. This means that they are not directly derived from the control group or from the single-case data, but from the a priori expectations of the researcher. This is perfectly coherent with the Bayesian framework for statistical inference. However, it has an impact on the interpretation of the resulting Bayes Factors: the support for the alternative or the null hypothesis concerning the difference between the control group and the single case is not only related to the observed difference between them, but is also conditional on the researcher’s prior specifications. In other words, the underlying research question partly shifts from “Does the single case deviate from the control group?” to “Does the difference between the single case and the control group deviate from what is expected by the researcher?”. This adds a further level to the interpretation of the results, which might not always be desirable in this typology of studies, or for neuropsychological researchers interested in a direct comparison between a single case and a control group.
+
+Starting from this observation, we reasoned that a Bayesian approach able to support either the null or the alternative hypothesis, namely whether the single-case performance is similar to, or different from, the control group’s performance, would answer the research question more directly if the prior distribution were derived from the control group and then applied to the single case. This would make the question “Does the single case deviate from the control group?” more central to the inferential procedure. Moreover, this approach would remove the need for the neuropsychological researcher to select the prior distribution, simplifying the use of the method. Finally, because a different prior can be derived from the control group’s data for each tested parameter, this methodology would not force the whole analysis to use the same prior distribution for all fixed predictors.
+
+This revised methodology would no longer rely on a fully subjective prior specification, but would be more in line with an empirical-Bayesian approach [@maritz2018empirical]. The empirical-Bayesian approach relies on prior distributions that are directly derived from previous observations [@maritz2018empirical]. In this sense, the prior distribution has a frequency-based interpretation, and the concept of probability within the empirical-Bayesian framework is not purely subjective [@maritz2018empirical]. In the present case, this would give probability a more specific meaning, related to the question: “How much does the single case deviate from the control group?”. This new methodology is named Empirical Bayesian Multilevel Single Case method (EMBMSC).
+
+In the present paper we aim to:
+
+1.  formalise the model
+2.  provide a preliminary validation of the method
+3.  provide a tutorial to use this method in R [@Rcitation], with `brms` [@brmscitation] and Stan [@StanDevelopmentTeam2026; @rstancitation]
+
+## Formalisation of the Empirical Bayesian Multilevel Single Case method (EMBMSC)
+
+Given a specific experimental, quasi-experimental, or observational design in which the aim is to compare a control group and a single case, the proposed methodology estimates the unknown parameters for the fixed and random effects from the control group as a first step. It is crucial that these estimates are not treated as point estimates, but as distributions. To reach this goal, we will apply a two-step procedure. First, we will fit a Bayesian model with non-informative priors to the control group, for example using brms [@brmscitation]. Second, from the posterior distributions of the fixed parameters, we will apply Gaussian kernel density estimation [@silverman2018density] to obtain the density functions that will be used as empirical priors in the single-case analysis.
+
+As a second step, these empirical priors will be used in a Bayesian model fitted to the single-case data. The code implementing this procedure is available at **OSF REPOSITORY**.
+
+Finally, in the third step, the Savage-Dickey density ratio [@dickey1971weighted] will be used to compute Bayes Factors. In the present framework, $BF_{10}$ quantifies the evidence for the alternative hypothesis, namely that the single case deviates from the control-derived empirical prior, against the null hypothesis, namely that the single case is compatible with the control-derived empirical prior.
+
+The Bayes Factors will be interpreted as follows:
+
+$BF_{10} > 3$ will be considered as evidence in favour of the alternative hypothesis, suggesting a divergence between the single case and the control group. For further levels of evidence concerning the alternative hypothesis, see [@KassRaftery1995; @Raftery1995; @schmalz2023bayes].
+
+$BF_{10} < 1.5$ will be considered as evidence in favour of the null hypothesis, suggesting that the single case does not meaningfully differ from the control-derived empirical prior. **SYLIA: here we need to specify whether this criterion should be interpreted as evidence for equivalence, evidence for absence of a clinically relevant deviation, or only evidence against the alternative hypothesis.**
+
+Values between $1.5$ and $3$ will be treated as inconclusive, indicating that the data do not provide sufficient evidence for either the alternative or the null hypothesis.
+
+See Figure 1 for a graphical representation of the procedure.
+
+```{r empirical-bayes-model-graph, echo=FALSE}
+library(DiagrammeR)
+
+grViz("
+digraph empirical_bayes_model {
+
+  graph [
+    layout = dot,
+    rankdir = TB
+  ]
+
+  node [
+    shape = rectangle,
+    style = rounded,
+    fontname = Helvetica,
+    fontsize = 11
+  ]
+
+  edge [
+    fontname = Helvetica,
+    fontsize = 10,
+    arrowsize = 0.8
+  ]
+
+  subgraph cluster_control {
+    label = 'Step 1: Derivation of empirical priors from the control group'
+    style = rounded
+
+    control_data [
+      label = 'Control group data\\ny_control, XF_control'
+    ]
+
+    brms_model [
+      label = 'brms model on controls\\nnon-informative priors'
+    ]
+
+    control_posteriors [
+      label = 'Posterior distributions\\nof fixed parameters\\nfrom the control group'
+    ]
+
+    kde [
+      label = 'Gaussian kernel density estimation\\nfor each fixed parameter'
+    ]
+
+    empirical_priors [
+      label = 'Empirical prior distributions\\nemp_x, emp_y, emp_N'
+    ]
+
+    control_data -> brms_model
+    brms_model -> control_posteriors
+    control_posteriors -> kde
+    kde -> empirical_priors
+  }
+
+  subgraph cluster_singlecase {
+    label = 'Step 2: Single-case analysis with empirical priors'
+    style = rounded
+
+    single_data [
+      label = 'Single-case observed data\\ny, XF, sigma'
+    ]
+
+    beta [
+      label = 'Single-case parameters\\nbeta_1, ..., beta_p'
+    ]
+
+    interp [
+      label = 'Empirical prior function\\nlinear interpolation of density\\np_emp(beta_j)'
+    ]
+
+    prior [
+      label = 'Prior contribution\\nsum_j log p_emp(beta_j)'
+    ]
+
+    mu [
+      label = 'Linear predictor\\nmu = XF beta'
+    ]
+
+    lik [
+      label = 'Likelihood\\ny ~ Normal(mu, sigma)'
+    ]
+
+    target [
+      label = 'Posterior target\\nlog p(beta | y) proportional to\\nsum_j log p_emp(beta_j) + log p(y | mu, sigma)'
+    ]
+
+    single_posterior [
+      label = 'Posterior distributions\\nof single-case parameters'
+    ]
+
+    single_data -> mu
+    beta -> mu
+
+    beta -> interp
+    interp -> prior
+
+    mu -> lik
+    single_data -> lik
+
+    prior -> target
+    lik -> target
+    target -> single_posterior
+  }
+
+  subgraph cluster_bf {
+    label = 'Step 3: Savage-Dickey Bayes Factor'
+    style = rounded
+
+    compare_density [
+      label = 'Compare density at the null value\\nprior density vs posterior density'
+    ]
+
+    savage_dickey [
+      label = 'Savage-Dickey ratio\\nBF10 = prior density at null / posterior density at null'
+    ]
+
+    interpretation [
+      label = 'Evidence for deviation\\nof the single case\\nfrom the control-derived prior'
+    ]
+
+    compare_density -> savage_dickey
+    savage_dickey -> interpretation
+  }
+
+  empirical_priors -> interp
+  empirical_priors -> compare_density
+  single_posterior -> compare_density
+}
+")
+```
+
+*Figure 1. Graphical representation of the empirical-Bayesian single-case model. In the first step, the control group is analysed using a `brms` model with non-informative priors. The posterior distributions of the fixed parameters obtained from the control group are then submitted to Gaussian kernel density estimation, providing empirical prior distributions for each fixed parameter. In the second step, these empirical priors are used in the single-case model. Their interpolated densities contribute to the posterior target together with the Gaussian likelihood of the observed single-case data. In the final step, the empirical prior distribution and the posterior distribution obtained from the single-case model are compared at the null value using the Savage-Dickey density ratio, providing a Bayes Factor quantifying the evidence for a deviation of the single case from the control-derived prior.*
+
+## Validation
+
+In order to validate the EBMSC method, we used the Body Sidedness Task dataset included in the `bmscstan` R package [@bmscstancitation], namely the `data.ctrl` dataset.
+
+The dataset comes from the Body Sidedness Task (BST) [@OttoboniEtAl2005; @TessariEtAl2012]. The BST is an experimental paradigm derived from the seminal Simon task [@Simon1969], in which blue or red circles are presented on the left or right side of a computer screen. Participants are requested to identify the colour of the circles. They are required to respond with the right hand to blue circles and with the left hand to red circles. Although the spatial position of the circles is task-irrelevant, participants’ reaction times are usually longer when the circle appears on the opposite side with respect to the hand used to respond, for example when a blue circle is presented on the left side of the screen.
+
+In the BST, the circles are presented at the centre of the screen and are superimposed on a task-irrelevant image of a right or left hand, or of a right or left foot. Similarly to the Simon effect, when the laterality of the background image is incongruent with the hand required for the response, reaction times are longer [@OttoboniEtAl2005; @TessariEtAl2012].
+
+In the present dataset, the dependent variable is RT, namely reaction times. The independent variables are Congruency (congruent, incongruent), Body.District (foot, hand), and Side (left, right). ID is the unique identifier for each participant.
+
+First, we fitted a Bayesian multilevel model to the control group data using the following function:
+
+```
+mdl <- brm(
+  RT ~ 1 + Congruency * Body.District +
+    (Congruency * Body.District | ID),
+  data = data.ctrl,
+  seed = 7
+)
+```
+
+Then, we extracted the posterior distributions for each fixed parameter and derived their density distributions using Gaussian kernel density estimation. These density distributions were used as empirical priors in the EBMSC model.
+
+After this step, for 1,000 iterations, we simulated the reaction times of a single case with a total of 20 observations, corresponding to 5 observations per cell. The simulated design included the factors Body.District and Congruency.
+
+To simulate a single case under the null hypothesis, namely with no difference from the control group, observations in each cell were generated from Gaussian distributions with means and standard deviations derived from the corresponding cells of the control group. To simulate a single case under the alternative hypothesis, the same procedure was used, with the exception of the Foot - Incongruent condition. In this condition, the standard deviation was kept equal to that of the corresponding control group cell, whereas the mean was shifted by adding one control-group standard deviation to the control-group mean.
+
+The simulated single-case datasets under the null and alternative hypotheses were analysed using the proposed EBMSC methodology. The same simulated datasets were also analysed using frequentist Crawford’s t-tests, directly comparing the single case with the control group. For Crawford’s t-tests, p-values were corrected for four multiple comparisons using the Bonferroni procedure.
+
+```{r}
+
+load("simulation_lm.RData")
+
+outH1 <- do.call("rbind", outH1)
+outH0 <- do.call("rbind", outH0)
+
+resBH1 <- tapply(outH1$BF10, outH1$what, function(x) {
+  mean(x > 3)
+})
+
+resBH0 <- tapply(outH0$BF10, outH0$what, function(x) {
+  mean(x < 1.5)
+})
+
+resBH0_error <- tapply(outH0$BF10, outH0$what, function(x) {
+  mean(x > 3)
+})
+
+frqH0 <- do.call("rbind", frqH0)
+frqH1 <- do.call("rbind", frqH1)
+
+resFH0 <- mean(frqH0 < 0.05)
+resFH1 <- mean(frqH1 < 0.05)
+
+```
+
+Results showed that, under the alternative hypothesis, EBMSC reached $BF_{10} > 3$ in `r round(resBH1[4], 1) * 100`% of cases for the Body.District $\times$ Congruency interaction. In comparison, Crawford’s t-test showed a power of `r round(resFH1, 1) * 100`%.
+
+Under the null hypothesis, EBMSC reached $BF_{10} > 3$ in `r round(resBH0_error[4], 1) * 100`% of cases for the Body.District $\times$ Congruency interaction, whereas Crawford’s t-test showed a Type I error rate of `r round(resFH0, 1) * 100`%.
+
+Finally, under the null hypothesis, EBMSC showed $BF_{10} < 1.5$ in `r round(resBH0[4], 1) * 100`% of cases for the Body.District $\times$ Congruency interaction.
+
+The whole code is reported in the **OSF REPOSITORY**.
+
+## Tutorial
+
+### 1. Determining the Empirical Priors
+
+To determine the empirical priors, the first step is to fit the control group data with a Bayesian model using non-informative priors, in order to obtain posterior distributions that are minimally influenced by prior information.
+
+Then, it is necessary to extract the posterior distributions for each fixed effect of interest and estimate their density distributions using a Gaussian kernel density estimator.
+
+For example, using the `brms` package [@brmscitation]:
+
+```
+library(rstan)
+library(brms)
+
+## 1. Fit the model with non-informative priors
+mdl <- brm(
+  y ~ fixed effects... + random effects (if any),
+  data = DATA
+)
+
+## 2. Extract the posterior distributions for each fixed effect
+post_b0 <- as_draws_array(mdl, variable = "Intercept") ## The intercept is generally included in linear models
+post_b1 <- as_draws_array(mdl, variable = FIRST PARAMETER)
+...
+post_bN <- as_draws_array(mdl, variable = N PARAMETER)
+
+## 3. Estimate the density distribution using Gaussian kernel density estimation
+dens_prior_b0 <- density(as.matrix(post_b0), n = 2^14)
+...
+dens_prior_bN <- density(as.matrix(post_bN), n = 2^14)
+```
+
+### 2. Fit the single case using the empirical priors
+
+In order to fit the single case, it is convenient to organize the empirical priors in a matrix.
+
+```
+dens_prior_matrix <- list(
+  "density" = matrix(
+    cbind(
+      dens_prior_b0$y,
+      ...
+      dens_prior_bN$y
+    ), ncol = N
+  ),
+  "x" = matrix(
+    cbind(
+      dens_prior_b0$x,
+      ...
+      dens_prior_bN$x
+    ), ncol = N
+  )
+)
+```
+
+Then, it is necessary to prepare a list containing all the data required to fit the single-case model using the empirical priors. This list includes the contrast matrix for the fixed effects of the single case, the dependent variable from the single case, and the empirical priors.
+
+```
+model_matrix <- model.matrix(~ fixed effects, data = single_case_data)
+
+data_list <- list(
+  NObservations = length(data.pt$RT), # Total number of observations
+  Nparameters   = ncol(model_matrix), # Total number of fixed-effect parameters
+  XF = model_matrix,                  # Fixed-effects matrix
+  y = single_case_data$y,             # Dependent variable
+  sigma = sigma,                      # Standard deviation of the control group
+
+  ## Data from the empirical prior
+  emp_N = nrow(dens_prior_matrix$density),# Number of points used to represent the empirical prior
+  emp_x = dens_prior_matrix$x,            # Values of the empirical prior
+  emp_y = dens_prior_matrix$density       # Density values of the empirical prior
+)
+```
+After this, the model can be fitted as follows:
+
+```
+stan_single_case <- "// written by M.Scandola
+functions {
+  real empirical_prior(
+      real theta,    # the regression parameter
+      vector emp_x,  # the vector of the observed values of the parameter theta
+      vector emp_y,  # the vector of the density of the parameter theta
+      int emp_N) {   # the total number of data points for the empirical priors
+    real result = 1e-10; // default small value outside support
+
+    for (i in 1:(emp_N - 1)) {
+      if (theta >= emp_x[i] && theta <= emp_x[i + 1]) {
+        real dx = emp_x[i + 1] - emp_x[i];
+        if (dx > 0) {
+          real w = (theta - emp_x[i]) / dx;
+          result = emp_y[i] * (1 - w) + emp_y[i + 1] * w;
+        } else {
+          result = emp_y[i]; // fallback if x values are equal
+        }
+      }
+    }
+    return fmax(result, 1e-10); // enforce strictly positive
+  }
+}
+data {
+  int<lower=1> NObservations;           // the total number of observations
+  int<lower=1> Nparameters;             // the total number of parameters for the independent variables
+  matrix[NObservations,Nparameters] XF; // fixed effects matrix
+  real y[NObservations];        //dependent variable
+  real sigma;
+
+  // DATA from empirical prior
+  int<lower=1> emp_N;  // total number of observations for empirical prior
+  matrix[emp_N,Nparameters] emp_x; // value of the empirical prior
+  matrix[emp_N,Nparameters] emp_y; // density of the empirical prior
+}
+parameters {
+    vector[Nparameters] beta;      //the regression parameters
+}
+transformed parameters {
+  vector[NObservations] mu;
+
+  mu = XF * beta;
+}
+model {
+  // priors
+  for (j in 1:Nparameters) {
+    target += log(empirical_prior(beta[j], emp_x[,j], emp_y[,j], emp_N));
+  }
+
+  // likelihood
+  target += normal_lpdf(y| mu, sigma);
+}
+"
+
+fit <- stan(model_code = stan_single_case, iter = 10000,
+              data = data_list, chains = 4)
+```
+
+### 3. Bayes Factors computation
+
+In order to compute the $BF_{10}$ for the difference between the control group and the single case, it is necessary to identify the value of central tendency for each empirical prior, $\mu_{ep}$, where $ep$ stands for empirical prior. The density of the empirical prior is then extracted at this value. The same value is used to extract the density of the posterior distribution obtained from the single-case model. The Bayes Factor is then computed as the ratio between these two densities.
+
+Below is an example for a specific parameter, which can be adapted to all parameters of the model.
+
+```
+## 1. Extract the density of the prior distribution at its central tendency
+
+center_prior <- which.max(dens_prior$y)
+beta0 <- dens_prior$x[center_prior]
+
+prior_density_at_null <- approx(dens_prior$x, dens_prior$y, xout = beta0)$y
+
+## 2. Extract the posterior density at the central tendency of the empirical
+prior for beta[1]
+posterior_draws <- extract(fit, pars = paste0("beta[1]"))
+
+lims <- c(
+  min(c(dens_prior$x, unlist(posterior_draws[[1]]))),
+  max(c(dens_prior$x, unlist(posterior_draws[[1]])))
+)
+
+dens_post <- density(unlist(posterior_draws[[1]]), n = 2^14,
+                       from = lims[1], to = lims[2])
+
+post_density_at_null <- approx(dens_post$x, dens_post$y, xout = beta0)$y
+
+## 3. Compute the Bayes Factors
+
+BF_10 <- prior_density_at_null / post_density_at_null
+BF_01 <- 1 / BF_10
+
+cat("BF_10 = ", round(BF_10, 2), "; ", "BF_01 = ", round(BF_01, 2))
+```
+
+## Discussion and conclusions
+
+The present paper introduced the Empirical Bayesian Multilevel Single Case method (EBMSC), a statistical approach aimed at comparing a single case with a control group in experimental, quasi-experimental, or observational designs. The method was developed starting from the limits of the statistical approaches traditionally used in single-case neuropsychology. Normative cut-offs are easy to apply and clinically useful, but they usually rely on healthy samples and therefore provide limited information about sensitivity. Crawford’s tests represent a fundamental tool for the quantitative comparison between a single case and a control group [@CrawfordHowellGarthwaite1998; @CrawfordGarthwaite2005a; @CrawfordGarthwaite2005b; @CrawfordGarthwaite2007; @CrawfordGarthwaitePorter2010]. However, they are less suited to experimental designs including multiple factors, repeated measures, dependency among observations, or non-standard outcome variables.
+
+This problem is also in line with the methodological considerations proposed by Toraldo [@Toraldo2022], who showed that the way in which dissociations are statistically defined and tested in single-case studies can affect the conclusions. In particular, the use of raw or standardized scores may lead to different interpretations, with the risk of identifying false dissociations or missing true ones. This is relevant for the present proposal because EBMSC does not compare the single case and the control group only in terms of observed scores or cut-offs, but at the level of model parameters and their uncertainty.
+
+The EBMSC method maintains the classical logic of single-case neuropsychology, namely the comparison between an individual patient and a control group, but implements this comparison within a Bayesian multilevel framework. The control group is used to estimate the empirical prior distributions for the fixed parameters. These distributions are then used in the Bayesian model fitted to the single-case data. Finally, the empirical prior and the posterior distribution obtained from the single-case model are compared by means of the Savage-Dickey density ratio [@dickey1971weighted]. In this way, the Bayes Factor quantifies the evidence that the single case deviates from the distribution derived from the control group.
+
+This procedure has a conceptual advantage. In fully Bayesian models, the prior distributions are defined according to the researcher’s a priori expectations [@deFinetti]. This is coherent with the Bayesian framework, but it can introduce an additional interpretative level in single-case studies. In most neuropsychological applications, the central question is whether the single case differs from the control group, not whether the observed difference is compatible with a prior expectation defined independently from the control group. By deriving the priors from the control group, EBMSC makes the inferential question more direct. The single case is evaluated against the distribution of effects estimated from the control group, consistently with an empirical-Bayesian approach [@maritz2018empirical].
+
+A relevant feature of EBMSC is that it can exploit a common structure of neuropsychological studies. The control group can be assessed only once, whereas the single case can be assessed repeatedly. This is important because collecting longitudinal data from a large control group may be difficult or unnecessary, while repeated assessments of a patient can be clinically and theoretically informative. In EBMSC, the control group provides the empirical prior distributions at baseline, and these priors can then be used to analyse the single case across repeated observations or longitudinal sessions. Thus, the method does not require an artificial longitudinal structure in the control group.
+
+For this reason, EBMSC is particularly appropriate when the single case provides repeated measures, such as multiple trials, several sessions, or longitudinal assessments. Repeated observations allow the model to estimate the single-case parameters more precisely and to distinguish more clearly between random variability and systematic deviations from the control-derived empirical prior. Conversely, when the single case is assessed only once, the method may be less informative. A single observation provides limited information about the variability of the patient’s performance and may make the posterior distribution strongly dependent on the empirical prior and on the likelihood assumptions. In this condition, EBMSC can be applied in principle, but the results should be interpreted cautiously.
+
+The preliminary validation presented in this paper suggests that EBMSC can detect a simulated deviation of the single case from the control group in a factorial design. Using the Body Sidedness Task dataset included in bmscstan, we simulated single-case data under the null and alternative hypotheses. Under the alternative hypothesis, EBMSC reached $BF_{10} > 3$ in a relevant proportion of cases for the Body.District $\times$ Congruency interaction and showed higher sensitivity than Crawford’s t-test in the same simulated condition. Under the null hypothesis, EBMSC showed a limited proportion of false evidence for the alternative hypothesis and often produced Bayes Factors compatible with the absence of a relevant deviation from the control-derived prior.
+
+These results should be considered preliminary. The validation was based on one dataset, one Gaussian outcome, and one factorial structure. Moreover, the alternative hypothesis was simulated as a one-standard-deviation shift in a single experimental cell. This is useful to provide an initial test of the method, but it does not cover the range of situations that can occur in neuropsychological single-case studies. Future simulations should test different control-group sample sizes, different numbers of single-case observations, different effect sizes, non-Gaussian outcomes, ordinal responses, accuracy data, and more complex random-effect structures.
+
+A specific issue concerns the interpretation of evidence for the null hypothesis. In the present framework, $BF_{10} > 3$ was considered as evidence for a deviation of the single case from the control-derived empirical prior. Conversely, evidence in favour of the null hypothesis requires a different, non-symmetrical threshold, here defined as $BF_{10} < 1.5$. As demonstrated **(Sylia: could you please confirm that this is the correct interpretation?)**, a $BF_{10}$ close to 1 indicates that the empirical prior and the posterior distribution of the single case support the same effect. Therefore, if the null hypothesis is phrased as “the single case and the control group have the same behaviour”, a $BF_{10}$ close to 1 can be interpreted as supporting the null hypothesis. In this sense, values of $BF_{10} < 1.5$ are considered as evidence that the single case does not meaningfully deviate from the control-derived empirical prior.
+
+The method also has limitations. First, EBMSC depends on the control group used to derive the empirical priors. If the control group is small, biased, or highly variable, the empirical priors will reflect these characteristics. This is not different in principle from any comparison between a single case and controls, but in EBMSC the issue is more explicit because the control group directly defines the prior distributions. Second, Gaussian kernel density estimation requires choices concerning density approximation and smoothing. These choices may affect the empirical prior, especially when posterior distributions are asymmetric, multimodal, or poorly estimated. Third, the Savage-Dickey density ratio requires the definition of a null value. In the present implementation, this value is derived from the central tendency of the empirical prior. This choice is coherent with the goal of testing whether the single case deviates from the control-derived expectation, but it should always be reported.
+
+Another point concerns the role of random effects. The present paper mainly focused on fixed effects, but many neuropsychological datasets include relevant dependency structures due to trials, stimuli, sessions, or repeated assessments. One of the advantages of EBMSC is the possibility to work within a multilevel framework, but future work should clarify how empirical priors can be derived and used for different classes of parameters, including random-effect variances and more complex hierarchical structures.
+
+Overall, EBMSC may represent a useful extension of single-case statistics. It allows the analysis of trial-level data, factorial designs, and repeated measures, while providing Bayes Factors for the comparison between the single case and the control-derived prior distribution. Its main contribution is conceptual as well as methodological: the control group defines the empirical expectation, and the single case is evaluated against this expectation.
+
+## Conclusions
+
+Single-case studies continue to be central in neuropsychology because they can reveal patterns of preserved and impaired performance that are difficult to observe in group averages. However, current experimental designs often require statistical methods that can model repeated observations, multiple factors, and dependency structures.
+
+The EBMSC method proposed in this paper provides an empirical-Bayesian approach to single-case analysis. The method derives empirical priors from the control group, uses them to fit the single-case data, and computes Bayes Factors through the Savage-Dickey density ratio. In this way, it directly addresses the question of whether the single case is compatible with, or deviates from, the control group.
+
+The method is particularly useful when the single case provides repeated observations. In this condition, the single-case parameters and their uncertainty can be estimated more reliably. In contrast, when the single case is assessed only once, the method may be less informative and should be used with caution.
+
+A further advantage is that the control group does not need to be assessed longitudinally. The control group can provide empirical priors from a single assessment, and these priors can then be used to evaluate a single case across repeated sessions or longitudinal time points. This may be useful in clinical neuropsychology, where repeated assessments of patients are often informative, whereas repeated assessments of controls may be difficult to obtain.
+
+The preliminary validation suggests that EBMSC can detect simulated deviations in a factorial design and can provide interpretable evidence under both null and alternative conditions. However, further validation is necessary before considering the method fully established. Future work should test different sample sizes, different numbers of observations in the single case, different outcome distributions, longitudinal designs, and more complex multilevel structures.
+
+In conclusion, EBMSC should be considered a first formalisation of an empirical-Bayesian approach to multilevel single-case analysis. By deriving the prior distribution from the control group, the method keeps the inferential focus on the central question of single-case neuropsychology: whether the individual patient differs from the control-derived expectation.
+
+## References
