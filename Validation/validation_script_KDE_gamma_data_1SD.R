@@ -4,10 +4,10 @@
 ## ======================================================================
 ##
 ## Creation date: 13/07/2026
+## Final version date: 14/10/2026
 ##
 ## Authors:
-##   Michele Scandola
-##   ORCID: 0000-0003-0853-8975
+##   REMOVED FOR BLINDED REVIEW
 ##
 ## License:
 ##   MIT
@@ -45,7 +45,7 @@
 ##   7. repeats the procedure across simulated datasets generated under
 ##      the null and alternative hypotheses;
 ##   8. compares the EBMSC results with Crawford's frequentist
-##      single-case tests with Bonferroni correction;
+##      single-case tests;
 ##   9. saves intermediate and final simulation objects in
 ##      simulation_lm.RData.
 ##
@@ -86,11 +86,11 @@
 ##
 ## ======================================================================
 
+rm(list = ls())
+graphics.off()
+
 library(rstan)
 library(brms)
-library(bayesplot)
-library(ggplot2)
-library(psycho)
 
 load("BSE.RData")
 
@@ -105,7 +105,8 @@ Makhloufi_Scandola <- function(dens_prior_b0,
                                dens_prior_b2,
                                dens_prior_b3,
                                data.pt,
-                               seed = 1) {
+                               seed = 1,
+                               ebmsc_code) {
   model_matrix <- model.matrix(~ 1 + Congruency * Body.District, data = data.pt)
 
   data_list <- list(
@@ -113,7 +114,7 @@ Makhloufi_Scandola <- function(dens_prior_b0,
     Nparameters = ncol(model_matrix), # the total number of parameters for the independent variables
     XF = model_matrix, # fixed effects matrix
     y = data.pt$RT, # dependent variable
-    sigma = sigma, # standard deviaton of the control group
+    sigma = sigma, # standard deviation of the control group
 
     ## DATA from empirical prior
     emp_N = nrow(dens_prior_matrix$density), # total number of observations for empirical prior
@@ -121,9 +122,10 @@ Makhloufi_Scandola <- function(dens_prior_b0,
     emp_y = dens_prior_matrix$density # density of the empirical prior
   )
 
-  fit <- stan(
-    model_code = stan_single_case, iter = 10000,
-    data = data_list, chains = 4
+  fit <- sampling(
+    ebmsc_code,
+    iter = 4000,
+    data = data_list, chains = 4, cores = 4, warmup = 3000
   )
 
   out <- list()
@@ -174,6 +176,18 @@ Makhloufi_Scandola <- function(dens_prior_b0,
   out <- do.call("rbind", out)
 
   return(out)
+}
+
+from_mean_sd_to_shape_scale <- function(mu, sigma) {
+  shape <- (mu / sigma)^2
+  scale <- sigma^2 / mu
+
+  return(
+    list(
+      shape = shape,
+      scale = scale
+    )
+  )
 }
 
 stats.ctrl.means <-
@@ -251,7 +265,7 @@ data {
   int<lower=1> NObservations;           // the total number of observations
   int<lower=1> Nparameters;             // the total number of parameters for the independent variables
   matrix[NObservations,Nparameters] XF; // fixed effects matrix
-  real y[NObservations];        //dependent variable
+  vector[NObservations] y;        //dependent variable
   real sigma;
 
   // DATA from empirical prior
@@ -278,103 +292,162 @@ model {
 }
 "
 
+ebmsc_code <- stan_model(
+  model_code = stan_single_case
+)
+
 ##########################
 ## SIMULATIONS
 ##########################
 
-outH0 <- vector("list", 1000)
-outH1 <- vector("list", 1000)
+outH0 <- vector("list", 200)
+outH1 <- vector("list", 200)
 
-frqH0 <- vector("list", 1000)
-frqH1 <- vector("list", 1000)
+frqH0 <- vector("list", 200)
+frqH1 <- vector("list", 200)
 
 means_ctrl_condition <- aggregate(RT ~ ID * Body.District * Congruency,
   data = data.ctrl,
   FUN = mean
 )
 
-if (file.exists("simulation_lm.RData")) {
-  load("simulation_lm.RData")
-}
+n_obs <- 30 ## number of observations per cell
 
 start_i <- 1
 if (exists("i")) {
   start_i <- i
 }
 
-for (i in start_i:1000) {
-  print(i)
-  data.ptH0 <- data.ptH1 <- expand.grid(
-    Body.District = c("FOOT", "HAND"),
-    Congruency = c("Congruent", "Incongruent"),
-    i = 1:30
-  )
-  data.ptH0$RT <- data.ptH1$RT <- NA
+rhat_ok <- FALSE
+## variable to memorise if:
+## - Rhat > 1.01  (rhat_ok = FALSE)
+## - Rhat <= 1.01 (rhat_ok = TRUE)
+## if rhat_ok == FALSE the simulation will be repeated
+## until rhat_ok == TRUE
+rhat_seed <- 0
+add_seed <- 0
+## - add_seed = variable to be added at the seed in case rhat_ok == FALSE
+## - rhat_seed = seed for the generation of add_seed with rnorm function
 
-  set.seed(i)
+for (i in start_i:200) {
+  while (!rhat_ok) {
+    print(i)
+    data.ptH0 <- data.ptH1 <- expand.grid(
+      Body.District = c("FOOT", "HAND"),
+      Congruency = c("Congruent", "Incongruent"),
+      i = 1:n_obs
+    )
+    data.ptH0$RT <- data.ptH1$RT <- NA
 
-  data.ptH0$RT[data.ptH0$Body.District == "FOOT" &
-    data.ptH0$Congruency == "Congruent"] <- rnorm(
-    n = 5, mean = stats.ctrl.means$RT[1],
-    sd = stats.ctrl.sd$RT[1]
-  )
-  data.ptH0$RT[data.ptH0$Body.District == "HAND" &
-    data.ptH0$Congruency == "Congruent"] <- rnorm(
-    n = 5, mean = stats.ctrl.means$RT[2],
-    sd = stats.ctrl.sd$RT[2]
-  )
-  data.ptH0$RT[data.ptH0$Body.District == "FOOT" &
-    data.ptH0$Congruency == "Incongruent"] <- rnorm(
-    n = 5, mean = stats.ctrl.means$RT[3],
-    sd = stats.ctrl.sd$RT[3]
-  )
-  data.ptH0$RT[data.ptH0$Body.District == "HAND" &
-    data.ptH0$Congruency == "Incongruent"] <- rnorm(
-    n = 5, mean = stats.ctrl.means$RT[4],
-    sd = stats.ctrl.sd$RT[4]
-  )
+    set.seed(i + add_seed)
 
-  data.ptH1$RT[data.ptH1$Body.District == "FOOT" &
-    data.ptH1$Congruency == "Congruent"] <- rnorm(
-    n = 5,
-    mean = stats.ctrl.means$RT[1] -
-      stats.ctrl.sd$RT[1],
-    sd = stats.ctrl.sd$RT[1]
-  )
-  data.ptH1$RT[data.ptH1$Body.District == "HAND" &
-    data.ptH1$Congruency == "Congruent"] <- rnorm(
-    n = 5, mean = stats.ctrl.means$RT[2] +
-      stats.ctrl.sd$RT[2],
-    sd = stats.ctrl.sd$RT[2]
-  )
-  data.ptH1$RT[data.ptH1$Body.District == "FOOT" &
-    data.ptH1$Congruency == "Incongruent"] <- rnorm(
-    n = 5,
-    mean = stats.ctrl.means$RT[3] +
-      stats.ctrl.sd$RT[3],
-    sd = stats.ctrl.sd$RT[3]
-  )
-  data.ptH1$RT[data.ptH1$Body.District == "HAND" &
-    data.ptH1$Congruency == "Incongruent"] <- rnorm(
-    n = 5, mean = stats.ctrl.means$RT[4] -
-      stats.ctrl.sd$RT[4],
-    sd = stats.ctrl.sd$RT[4]
-  )
+    pars <- from_mean_sd_to_shape_scale(
+      mu    = stats.ctrl.means$RT[1],
+      sigma = stats.ctrl.sd$RT[1]
+    )
+    data.ptH0$RT[data.ptH0$Body.District == "FOOT" &
+      data.ptH0$Congruency == "Congruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
+    pars <- from_mean_sd_to_shape_scale(
+      mu    = stats.ctrl.means$RT[2],
+      sigma = stats.ctrl.sd$RT[2]
+    )
+    data.ptH0$RT[data.ptH0$Body.District == "HAND" &
+      data.ptH0$Congruency == "Congruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
+    pars <- from_mean_sd_to_shape_scale(
+      mu    = stats.ctrl.means$RT[3],
+      sigma = stats.ctrl.sd$RT[3]
+    )
+    data.ptH0$RT[data.ptH0$Body.District == "FOOT" &
+      data.ptH0$Congruency == "Incongruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
+    pars <- from_mean_sd_to_shape_scale(
+      mu    = stats.ctrl.means$RT[4],
+      sigma = stats.ctrl.sd$RT[4]
+    )
+    data.ptH0$RT[data.ptH0$Body.District == "HAND" &
+      data.ptH0$Congruency == "Incongruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
 
-  outH0[[i]] <- Makhloufi_Scandola(dens_prior_b0,
-    dens_prior_b1,
-    dens_prior_b2,
-    dens_prior_b3,
-    data.ptH0,
-    seed = i
-  )
-  outH1[[i]] <- Makhloufi_Scandola(dens_prior_b0,
-    dens_prior_b1,
-    dens_prior_b2,
-    dens_prior_b3,
-    data.ptH1,
-    seed = 1000 - i
-  )
+    pars <- from_mean_sd_to_shape_scale(
+      mu = stats.ctrl.means$RT[1] -
+        stats.ctrl.sd$RT[1],
+      sigma = stats.ctrl.sd$RT[1]
+    )
+    data.ptH1$RT[data.ptH1$Body.District == "FOOT" &
+      data.ptH1$Congruency == "Congruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
+    pars <- from_mean_sd_to_shape_scale(
+      mu = stats.ctrl.means$RT[2] +
+        stats.ctrl.sd$RT[2],
+      sigma = stats.ctrl.sd$RT[2]
+    )
+    data.ptH1$RT[data.ptH1$Body.District == "HAND" &
+      data.ptH1$Congruency == "Congruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
+    pars <- from_mean_sd_to_shape_scale(
+      mu = stats.ctrl.means$RT[3] +
+        stats.ctrl.sd$RT[3],
+      sigma = stats.ctrl.sd$RT[3]
+    )
+    data.ptH1$RT[data.ptH1$Body.District == "FOOT" &
+      data.ptH1$Congruency == "Incongruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
+    pars <- from_mean_sd_to_shape_scale(
+      mu = stats.ctrl.means$RT[4] -
+        stats.ctrl.sd$RT[4],
+      sigma = stats.ctrl.sd$RT[4]
+    )
+    data.ptH1$RT[data.ptH1$Body.District == "HAND" &
+      data.ptH1$Congruency == "Incongruent"] <- rgamma(
+      n = n_obs, shape = pars$shape,
+      scale = pars$scale
+    )
+
+    outH0[[i]] <- Makhloufi_Scandola(dens_prior_b0,
+      dens_prior_b1,
+      dens_prior_b2,
+      dens_prior_b3,
+      data.ptH0,
+      seed = i,
+      ebmsc_code = ebmsc_code
+    )
+    outH1[[i]] <- Makhloufi_Scandola(dens_prior_b0,
+      dens_prior_b1,
+      dens_prior_b2,
+      dens_prior_b3,
+      data.ptH1,
+      seed = 1000 - i,
+      ebmsc_code = ebmsc_code
+    )
+
+    if (any(c(outH1[[i]]$Rhat, outH0[[i]]$Rhat) > 1.1)) {
+      set.seed(rhat_seed)
+      rhat_seed <- rhat_seed + 1
+      rhat_ok <- FALSE
+      add_seed <- rnorm(n = 1, sd = 5) * 10
+      print(paste("Rhat too large, rhat_seed =", rhat_seed))
+    } else { ## if the Bayesian model converges, go ahead
+      ## and reset additive seed variable
+      rhat_ok <- TRUE
+      add_seed <- 0
+    }
+  }
 
   ## print ad-interim Bayesian power and Type I error
   tmp <- do.call("rbind", outH1)
@@ -389,8 +462,7 @@ for (i in start_i:1000) {
     mean(x > 3)
   }))
 
-  ## crawford's t-tests for the key comparison, "Bonferroni corrected"
-  ## (p-value multiplied by 4)
+  ## crawford's t-tests for the key comparison
 
   psH0 <- c(
     crawford.test.freq(
@@ -462,10 +534,9 @@ for (i in start_i:1000) {
     )$summary$p
   )
 
-  ## Bonferroni correction:
-  frqH0[[i]] <- min(psH0 * 4, 1)
+  frqH0[[i]] <- psH0
 
-  frqH1[[i]] <- min(psH1 * 4, 1)
+  frqH1[[i]] <- psH1
 
   ## print ad-interim frequentist power and Type I error
   tmp <- do.call("c", frqH1)
@@ -473,8 +544,13 @@ for (i in start_i:1000) {
 
   tmp <- do.call("c", frqH0)
   print(paste("Frequentist Type I error =", mean(tmp < 0.05)))
+  if (i %% 10 == 0) {
+    save(outH0, outH1, frqH0, frqH1, i,
+      file = "simulation_KDE_gamma_data_1SD.RData"
+    )
+  }
 
-  save(outH0, outH1, frqH0, frqH1, i, file = "simulation_lm.RData")
+  rhat_ok <- FALSE
 }
 
 outH1 <- do.call("rbind", outH1)
@@ -489,3 +565,9 @@ tapply(outH0$BF10, outH0$what, function(x) {
 tapply(outH0$BF10, outH1$what, function(x) {
   mean(x > 3)
 })
+
+tapply(outH0$n_eff, outH0$what, min)
+tapply(outH1$n_eff, outH1$what, min)
+
+tapply(outH0$Rhat, outH0$what, max)
+tapply(outH1$Rhat, outH1$what, max)

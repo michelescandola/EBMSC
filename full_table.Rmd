@@ -1,0 +1,190 @@
+---
+title: "Conprehensive table of validation results"
+output: html_document
+date: "`r Sys.Date()`"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+simulations <- data.frame(
+  method = c(
+    rep("Gaussian-based EBMSC", 6),
+    rep("KDE-based EBMSC", 6)
+  ),
+  distribution = rep(
+    c(rep("Gaussian", 3), rep("Gamma", 3)),
+    2
+  ),
+  shift_SD = rep(c(1, 1.5, 2), 4),
+  file = c(
+    "simulation_GAUSS_gaussian_data_1SD.RData",
+    "simulation_GAUSS_gaussian_data_halfSD.RData",
+    "simulation_GAUSS_gaussian_data_2SD.RData",
+    "simulation_GAUSS_gamma_data_1SD.RData",
+    "simulation_GAUSS_gamma_data_halfSD.RData",
+    "simulation_GAUSS_gamma_data_2SD.RData",
+    "simulation_KDE_gaussian_data_1SD.RData",
+    "simulation_KDE_gaussian_data_halfSD.RData",
+    "simulation_KDE_gaussian_data_2SD.RData",
+    "simulation_KDE_gamma_data_1SD.RData",
+    "simulation_KDE_gamma_data_halfSD.RData",
+    "simulation_KDE_gamma_data_2SD.RData"
+  ),
+  stringsAsFactors = FALSE
+)
+
+results_H0 <- NULL
+results_H1 <- NULL
+results_BFl1 <- NULL
+
+for (j in 1:nrow(simulations)) {
+
+  load(simulations$file[j])
+
+  # Combine the simulation results within this file.
+  outH1 <- do.call("rbind", outH1)
+  outH0 <- do.call("rbind", outH0)
+
+  # EBMSC results for each parameter.
+  resBH1 <- tapply(outH1$BF10, outH1$what, function(x) {
+    mean(x > 3, na.rm = TRUE)
+  })
+
+  resBH1_support_null <- tapply(outH1$BF10, outH1$what, function(x) {
+    mean(x < 1 / 3, na.rm = TRUE)
+  })
+
+  resBH1_uncertain <- tapply(outH1$BF10, outH1$what, function(x) {
+    mean(x >= 1 / 3 & x <= 3, na.rm = TRUE)
+  })
+
+  resBH0_error <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x > 3, na.rm = TRUE)
+  })
+
+  resBH0 <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x < 1 / 3, na.rm = TRUE)
+  })
+
+  resBH0_uncertain <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x >= 1 / 3 & x <= 3, na.rm = TRUE)
+  })
+
+  # Proportion of Bayes factors less than or equal to 1.
+  resBH1_1 <- tapply(outH1$BF10, outH1$what, function(x) {
+    mean(x <= 1, na.rm = TRUE)
+  })
+
+  resBH0_1 <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x <= 1, na.rm = TRUE)
+  })
+
+  # Crawford results: each row contains the four tests from one simulation.
+  frqH0 <- as.matrix(do.call("rbind", frqH0))
+  frqH1 <- as.matrix(do.call("rbind", frqH1))
+
+  # Family-wise error/power: proportion of iterations with at least one
+  # Crawford test below the Bonferroni-adjusted threshold.
+  resFH0 <- mean(rowSums(frqH0 < 0.0125, na.rm = TRUE) > 0)
+  resFH1 <- mean(rowSums(frqH1 < 0.0125, na.rm = TRUE) > 0)
+
+  # Add one row per EBMSC parameter.
+  for (parameter in names(resBH1)) {
+
+    results_H0 <- rbind(
+      results_H0,
+      data.frame(
+        Method = simulations$method[j],
+        Distribution = simulations$distribution[j],
+        "Shift (SDs)" = simulations$shift_SD[j],
+        Parameter = parameter,
+        "EBMSC Type I error (%)" =
+          100 * as.numeric(resBH0_error[parameter]),
+        "EBMSC support for null (%)" =
+          100 * as.numeric(resBH0[parameter]),
+        "EBMSC inconclusive (%)" =
+          100 * as.numeric(resBH0_uncertain[parameter]),
+        "Crawford Type I error (%)" = 100 * resFH0
+      )
+    )
+
+    results_H1 <- rbind(
+      results_H1,
+      data.frame(
+        Method = simulations$method[j],
+        Distribution = simulations$distribution[j],
+        "Shift (SDs)" = simulations$shift_SD[j],
+        Parameter = parameter,
+        "EBMSC Power (%)" =
+          100 * as.numeric(resBH1[parameter]),
+        "EBMSC support for null (%)" =
+          100 * as.numeric(resBH1_support_null[parameter]),
+        "EBMSC inconclusive (%)" =
+          100 * as.numeric(resBH1_uncertain[parameter]),
+        "Crawford Power (%)" = 100 * resFH1
+      )
+    )
+
+    results_BFl1 <- rbind(
+      results_BFl1,
+      data.frame(
+        Method = simulations$method[j],
+        Distribution = simulations$distribution[j],
+        "Shift (SDs)" = simulations$shift_SD[j],
+        Parameter = parameter,
+        "H1: BF10 <= 1 (%)" =
+          100 * as.numeric(resBH1_1[parameter]),
+        "H0: BF10 <= 1 (%)" =
+          100 * as.numeric(resBH0_1[parameter])
+      )
+    )
+  }
+}
+
+knitr::kable(
+  results_H1,
+  digits = 1,
+  row.names = FALSE,
+  caption = paste0(
+    "**Table 1. Results under H1 by EBMSC parameter.** ",
+    "EBMSC power is the percentage of simulations with $BF_{10} > 3$; ",
+    "support for the null is the percentage with $BF_{10} < 1/3$; ",
+    "inconclusive results have $1/3 \\leq BF_{10} \\leq 3$. ",
+    "Crawford power is the percentage of iterations with at least one ",
+    "of the four tests significant at the Bonferroni-adjusted threshold ",
+    "($p < .0125$). The Crawford value is scenario-level and is repeated ",
+    "across the parameter rows."
+  )
+)
+
+knitr::kable(
+  results_H0,
+  digits = 1,
+  row.names = FALSE,
+  caption = paste0(
+    "**Table 2. Results under H0 by EBMSC parameter.** ",
+    "EBMSC Type I error is the percentage of simulations with ",
+    "$BF_{10} > 3$; support for the null is the percentage with ",
+    "$BF_{10} < 1/3$; inconclusive results have ",
+    "$1/3 \\leq BF_{10} \\leq 3$. Crawford Type I error is the percentage ",
+    "of iterations with at least one of the four tests significant at ",
+    "the Bonferroni-adjusted threshold ($p < .0125$). The Crawford value ",
+    "is scenario-level and is repeated across the parameter rows."
+  )
+)
+
+knitr::kable(
+  results_BFl1,
+  digits = 1,
+  row.names = FALSE,
+  caption = paste0(
+    "**Table 3. Percentage of simulations with $BF_{10} \\leq 1$ under ",
+    "H1 and H0, by EBMSC parameter. These percentages overlap with the ",
+    "inconclusive range.**"
+  )
+)
+```
+

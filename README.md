@@ -4,243 +4,107 @@ This repository contains the open-science materials associated with the article:
 
 **Single case analysis in neuropsychology: an Empirical Bayesian perspective**
 
-The repository provides the reproducible article files, the validation code, and a template for applying the **Empirical Bayesian Multilevel Single Case method**.
-
-The method is abbreviated as **EBMSC**.
+The repository includes the article source, simulation results, validation and sensitivity-analysis scripts, and templates for the Gaussian-based and KDE-based Empirical Bayesian Multilevel Single Case (EBMSC) methods.
 
 ## Overview
 
-Single-case studies are central in neuropsychology and other fields where individual cases can provide theoretically and clinically relevant information. However, the statistical comparison between a single case and a control group can be difficult when the design includes repeated observations, multiple factors, or dependency structures.
+Single-case studies are central in neuropsychology and other fields where individual cases can provide theoretically and clinically relevant information. Statistical comparisons between a single case and a control group can be challenging when a design includes repeated observations, multiple factors, or dependency structures.
 
-The EBMSC method provides an empirical-Bayesian and multilevel framework for comparing a single case with a control group.
-
-The method follows three main steps:
-
-1. A Bayesian model is fitted to the control-group data.
-2. The posterior distributions of the fixed-effect parameters are used to derive empirical prior distributions.
-3. These empirical priors are used to analyse the single-case data, and Bayes Factors are computed to quantify evidence for deviation from the control-derived empirical prior.
-
-In this framework, the inferential question is whether the single case is compatible with, or deviates from, the empirical distribution estimated from the control group.
+The EBMSC method provides an empirical-Bayesian and multilevel framework for comparing a single case with a control group. In brief, a Bayesian model is fitted to the control-group data, posterior distributions of its fixed-effect parameters are used to construct empirical priors, and these priors are used to analyse the single-case data. The repository includes Gaussian-based and KDE-based implementations.
 
 ## Repository structure
 
-The repository is organised into three main folders.
+The repository contains the following files and folders:
 
 ```text
-EBMSC/
+OPEN_MATERIALS/
 ├── Article/
-│   ├── article.Rmd
 │   ├── apa.csl
+│   ├── article_v2.Rmd
 │   ├── bibliography.bib
-│   └── simulation_lm.RData
+│   ├── simulation_GAUSS_gamma_data_1SD.RData
+│   ├── simulation_GAUSS_gamma_data_2SD.RData
+│   ├── simulation_GAUSS_gamma_data_halfSD.RData
+│   ├── simulation_GAUSS_gaussian_data_1SD.RData
+│   ├── simulation_GAUSS_gaussian_data_2SD.RData
+│   ├── simulation_GAUSS_gaussian_data_halfSD.RData
+│   ├── simulation_KDE_gamma_data_1SD.RData
+│   ├── simulation_KDE_gamma_data_2SD.RData
+│   ├── simulation_KDE_gamma_data_halfSD.RData
+│   ├── simulation_KDE_gaussian_data_1SD.RData
+│   └── simulation_KDE_gaussian_data_2SD.RData
+│
+├── Template/
+│   ├── template_Gaussian.R
+│   └── template_KDE.R
 │
 ├── Validation/
 │   ├── BSE.RData
-│   └── validation_script.R
+│   ├── sensitivity.R
+│   ├── validation_script_GAUSS_gamma_data_1SD.R
+│   ├── validation_script_GAUSS_gamma_data_2SD.R
+│   ├── validation_script_GAUSS_gamma_data_halfSD.R
+│   ├── validation_script_GAUSS_gamma_data_halfSD2.R
+│   ├── validation_script_GAUSS_gaussian_data_1SD.R
+│   ├── validation_script_GAUSS_gaussian_data_2SD.R
+│   ├── validation_script_GAUSS_gaussian_data_halfSD.R
+│   ├── validation_script_KDE_gamma_data_1SD.R
+│   ├── validation_script_KDE_gamma_data_2SD.R
+│   ├── validation_script_KDE_gamma_data_halfSD.R
+│   ├── validation_script_KDE_gaussian_data_1SD.R
+│   ├── validation_script_KDE_gaussian_data_2SD.R
+│   └── validation_script_KDE_gaussian_data_halfSD.R
 │
-├── Template/
-│   └── template.R
-│
+├── full_table.html
+├── full_table.Rmd
 ├── LICENSE
-├── README.md
-└── .gitignore
+└── README.md
 ```
 
-### Article
+## Article
 
-The `Article/` folder contains the files required to reproduce the article.
+The `Article/` folder contains:
 
-Files included:
+* `article_v2.Rmd`: R Markdown source for the article;
+* `apa.csl` and `bibliography.bib`: citation style and bibliography files;
+* the archived scenario-specific simulation results used by the article.
 
-* `article.Rmd`: R Markdown source file of the article.
-* `apa.csl`: citation style file used for reference formatting.
-* `bibliography.bib`: bibliography file used by the article.
-* `simulation_lm.RData`: saved simulation results loaded by the article.
+The article source loads the simulation results by filename. Set the working directory to `Article/` when rendering it, or update the file paths if rendering from another directory. The source also loads `sensitivity.RData`.
 
-The article can be rendered from `article.Rmd`, provided that the required R packages and supporting files are available.
+The files `full_table.Rmd` and `full_table.html` are at the repository root. The R Markdown file is the source for the rendered table.
 
-### Validation
+## Validation and sensitivity analyses
 
-The `Validation/` folder contains the code and data used for the preliminary validation of the EBMSC method.
+The `Validation/` folder contains the control-group dataset `BSE.RData`, 12 scenario-specific validation scripts, and the sensitivity-analysis script (`sensitivity.R`). The validation scripts cover the Gaussian-based and KDE-based methods, Gaussian and Gamma outcomes, and the listed effect shifts.
 
-Files included:
+The validation scripts save scenario-specific `.RData` outputs in the current working directory. The sensitivity script saves `sensitivity.RData`. Since the scripts load `BSE.RData` by filename, run them with `Validation/` as the working directory or adapt the data path.
 
-* `validation_script.R`: R script used to run the validation analyses.
-* `BSE.RData`: data file required by the validation script.
-
-The validation script performs the following operations:
-
-1. loads the control-group data;
-2. fits a Bayesian multilevel model to the control group using `brms`;
-3. extracts posterior distributions for the fixed-effect parameters;
-4. derives empirical prior distributions using Gaussian kernel density estimation;
-5. simulates single-case datasets under the null and alternative hypotheses;
-6. fits the EBMSC model to the simulated single-case datasets;
-7. computes Savage-Dickey Bayes Factors;
-8. compares EBMSC results with Crawford's frequentist single-case tests;
-9. saves the simulation results in `simulation_lm.RData`.
-
-### Template
-
-The `Template/` folder contains a general script showing how the EBMSC workflow can be adapted to new data.
-
-Important: `template.R` is not a directly executable analysis script.
-
-It contains placeholders that must be replaced by the user according to the specific dataset, model, outcome variable, fixed-effect structure, random-effect structure, and research question.
-
-Examples of placeholders include:
-
-* `fixed effects...`
-* `random effects (if any)`
-* `DATA`
-* `FIRST PARAMETER`
-* `N PARAMETER`
-* `single_case_data`
-* `sigma`
-* `dens_prior`
-
-The template is included to make the EBMSC workflow transparent and reusable, not to provide a one-size-fits-all analysis script.
-
-## Prerequisites
-
-The code is written in R.
-
-The main required packages are:
+For example, from the repository root in R:
 
 ```r
-install.packages(c("rstan", "brms", "bayesplot", "ggplot2", "psycho"))
+setwd("Validation")
+source("validation_script_GAUSS_gaussian_data_1SD.R")
+source("sensitivity.R")
 ```
 
-The Bayesian models are fitted using Stan through the `rstan` and `brms` packages. A working Stan installation is therefore required.
+Run the other validation scripts separately to generate their corresponding simulation outputs. To render `article_v2.Rmd`, place the generated result files where the article expects them or update its paths.
 
-Depending on the operating system, users may also need to install and configure a C++ toolchain, such as RTools on Windows or the appropriate command-line tools on macOS or Linux.
+## Templates
 
-## Reproducibility notes
+The `Template/` folder contains two scripts:
 
-Bayesian estimation is performed using Markov chain Monte Carlo sampling. For this reason, small numerical differences may occur across machines, R versions, package versions, operating systems, and Stan/C++ toolchains.
+* `template_Gaussian.R`: template for the Gaussian-based EBMSC;
+* `template_KDE.R`: template for the KDE-based EBMSC.
 
-For transparent reporting, users should record:
+These are templates, not ready-to-run analyses. Replace the placeholders and specify the dataset, outcome variable, fixed- and random-effect structures, empirical priors, residual scale, and parameters to be tested for the study design.
 
-* R version;
-* package versions;
-* operating system;
-* Stan version;
-* C++ toolchain;
-* random seeds;
-* number of chains and iterations.
+## Requirements and reproducibility
 
-The validation script is computationally demanding because it runs repeated simulations and fits Bayesian models with 10,000 iterations and 4 chains. Running the full validation may require substantial time and computational resources.
+The code is written in R and uses Stan through `rstan` ver. 2.39.0.9000 and `brms` ver.  2.39.0.9000. The article and analysis scripts also use packages including `DiagrammeR` ver. 1.0.12, `knitr` ver. 1.52, and `tidyverse` ver. 2.0.0. A working C++ toolchain is required to compile Stan models.
 
-## Usage
+Bayesian estimation uses Markov chain Monte Carlo sampling, so small numerical differences may occur across machines, R and package versions, operating systems, and Stan/C++ toolchains. For reproducibility, record the software versions, operating system, random seeds, number of chains, and iteration settings used.
 
-### 1. Clone or download the repository
-
-Clone the repository from GitHub:
-
-```bash
-git clone https://github.com/michelescandola/EBMSC.git
-```
-
-Then open the repository folder in R or RStudio.
-
-### 2. Install the required packages
-
-In R, install the required packages:
-
-```r
-install.packages(c("rstan", "brms", "bayesplot", "ggplot2", "psycho"))
-```
-
-Additional Stan configuration may be required depending on the system.
-
-### 3. Reproduce the article
-
-Open the file:
-
-```text
-Article/article.Rmd
-```
-
-The article can be rendered using RStudio or the `rmarkdown` package.
-
-The supporting files `apa.csl`, `bibliography.bib`, and `simulation_lm.RData` should remain in the `Article/` folder unless the paths in the R Markdown file are changed.
-
-### 4. Run the validation analysis
-
-The validation script is located in:
-
-```text
-Validation/validation_script.R
-```
-
-The file `BSE.RData` must be available in the same folder, or the file paths in the script must be adapted.
-
-From the repository root, the validation script can be run with:
-
-```r
-source("Validation/validation_script.R")
-```
-
-If running the script from inside the `Validation/` folder, use:
-
-```r
-source("validation_script.R")
-```
-
-The script saves the simulation output as:
-
-```text
-simulation_lm.RData
-```
-
-This file stores the simulation results and allows interrupted simulations to be resumed.
-
-### 5. Use the template
-
-The template script is located in:
-
-```text
-Template/template.R
-```
-
-This script must be adapted before use.
-
-At minimum, users need to define:
-
-* the control-group dataset;
-* the single-case dataset;
-* the dependent variable;
-* the fixed-effect structure;
-* the random-effect structure, if needed;
-* the parameters for which empirical priors should be extracted;
-* the scale parameter used in the single-case model;
-* the parameters for which Bayes Factors should be computed.
-
-The template should be treated as a worked structure for adapting EBMSC to a new analysis, not as a ready-to-run script.
-
-## Expected validation output
-
-The validation script produces the file:
-
-```text
-simulation_lm.RData
-```
-
-This file contains:
-
-* `outH0`: EBMSC results for simulations under the null hypothesis;
-* `outH1`: EBMSC results for simulations under the alternative hypothesis;
-* `frqH0`: Crawford's test results under the null hypothesis;
-* `frqH1`: Crawford's test results under the alternative hypothesis;
-* `i`: index of the last completed simulation.
-
-These objects are used to compute summary indices reported in the article, including:
-
-* the proportion of EBMSC analyses supporting the alternative hypothesis;
-* the proportion of EBMSC analyses incorrectly supporting the alternative hypothesis under the null hypothesis;
-* the proportion of EBMSC analyses supporting the null hypothesis;
-* the power of Crawford's test;
-* the Type I error rate of Crawford's test.
+The validation and sensitivity analyses fit Bayesian models repeatedly and may require substantial computation time and resources.
 
 ## GitHub and OSF
 
@@ -248,47 +112,24 @@ The GitHub repository contains the version-controlled code and documentation.
 
 GitHub repository:
 
-https://github.com/michelescandola/EBMSC
+REMOVED FOR BLINDED REVIEW
 
-The OSF repository provides the archived open-science record associated with the article.
+The OSF project provides the archived open-science record associated with the article:
 
-OSF project:
-
-https://osf.io/fxb6d/
-
-Users should refer to the OSF repository for the preserved open-science materials associated with the publication.
-
-## Open science statement
-
-This repository is provided to support transparency, reproducibility, and reuse.
-
-It allows users to:
-
-1. inspect the implementation of the EBMSC method;
-2. reproduce the preliminary validation analyses;
-3. review the code used in the article;
-4. adapt the EBMSC workflow to new single-case datasets.
-
-The template code is intentionally general and requires adaptation. Users applying the method to their own data should document all changes made to the template and report the statistical model, priors, software versions, and computational settings used in their analysis.
+REMOVED FOR BLINDED REVIEW
 
 ## Citation
 
-If you use this repository, please cite the associated article:
+If you use these materials, please cite the associated article:
 
-> Scandola, M., & Makhloufi, S. (2026). *Single case analysis in neuropsychology: an Empirical Bayesian perspective.* https://osf.io/preprints/psyarxiv/c78py_v1
+> REMOVED FOR BLINDED REVIEW
 
-## License
+## License and contact
 
-This work is licensed under the MIT License.
-
-See the `LICENSE` file for details.
-
-## Contact
+This work is licensed under the MIT License. See `LICENSE` for details.
 
 For questions, comments, or issues, contact:
 
-Michele Scandola
-Department of Human Sciences, University of Verona
-[michele.scandola@univr.it](mailto:michele.scandola@univr.it)
+REMOVED FOR BLINDED REVIEW
 
 Issues and suggestions can also be submitted through GitHub issues.

@@ -4,8 +4,7 @@
 ## ======================================================================
 ##
 ## Authors:
-##   Michele Scandola
-##   ORCID: 0000-0003-0853-8975
+##   REMOVED FOR BLINDED REVIEW
 ##
 ## License:
 ##   MIT
@@ -32,8 +31,9 @@
 ##   structure, and research question.
 ##
 ## Purpose:
-##   This script provides a general structure for applying EBMSC to a new
-##   single-case dataset. It shows the main analytical steps required to:
+##   This script provides a general structure for applying the Gaussian-based
+##   EBMSC to a new single-case dataset.
+##   It shows the main analytical steps required to:
 ##
 ##   1. fit a Bayesian model to the control-group data using brms;
 ##   2. extract posterior distributions for the fixed-effect parameters;
@@ -61,10 +61,10 @@
 ##
 ## Reproducibility notes:
 ##   - Users should set random seeds where appropriate.
-##   - Users should report the R version, package versions, operating
-##     system, and Stan/C++ toolchain used for the analysis.
-##   - Because the method uses Bayesian sampling, numerical results may
-##     show small differences across machines and software versions.
+##
+## Main R packages:
+##   rstan version 2.39.0.9000
+##   brms version 2.23.0 
 ##
 ## Open-science use:
 ##   This template is included to make the EBMSC workflow transparent and
@@ -83,33 +83,11 @@ mdl <- brm(
   data = DATA
 )
 
-## 2. Extract the posterior distributions for each fixed effect
-post_b0 <- as_draws_array(mdl, variable = "Intercept") ## The intercept is generally included in linear models
-post_b1 <- as_draws_array(mdl, variable = FIRST PARAMETER)
-...
-post_bN <- as_draws_array(mdl, variable = N PARAMETER)
+## 2. Extract the data necessary for the empirical prior
+sum_mdl <- summary(mdl)
 
-## 3. Estimate the density distribution using Gaussian kernel density estimation
-dens_prior_b0 <- density(as.matrix(post_b0), n = 2^14)
-...
-dens_prior_bN <- density(as.matrix(post_bN), n = 2^14)
-
-dens_prior_matrix <- list(
-  "density" = matrix(
-    cbind(
-      dens_prior_b0$y,
-      ...
-      dens_prior_bN$y
-    ), ncol = N
-  ),
-  "x" = matrix(
-    cbind(
-      dens_prior_b0$x,
-      ...
-      dens_prior_bN$x
-    ), ncol = N
-  )
-)
+## 3. Estimate the parameters for the empirical prior
+prior_mean_sd <- sum_mdl$fixed[, c("Estimate", "Est.Error")]
 
 model_matrix <- model.matrix(~ fixed effects, data = single_case_data)
 
@@ -120,49 +98,25 @@ data_list <- list(
   y = single_case_data$y,             # Dependent variable
   sigma = sigma,                      # Standard deviation of the control group
 
-  ## Data from the empirical prior
-  emp_N = nrow(dens_prior_matrix$density),# Number of points used to represent the empirical prior
-  emp_x = dens_prior_matrix$x,            # Values of the empirical prior
-  emp_y = dens_prior_matrix$density       # Density values of the empirical prior
+  ## DATA from empirical prior
+  mu_ctrl = prior_mean_sd$Estimate, ## mean of the empirical prior
+  sigma_ctrl = prior_mean_sd$Est.Error ## sd of the empirical prior
 )
 
-stan_single_case <- "// written by M.Scandola
-functions {
-  real empirical_prior(
-      real theta,    # the regression parameter
-      vector emp_x,  # the vector of the observed values of the parameter theta
-      vector emp_y,  # the vector of the density of the parameter theta
-      int emp_N) {   # the total number of data points for the empirical priors
-    real result = 1e-10; // default small value outside support
-
-    for (i in 1:(emp_N - 1)) {
-      if (theta >= emp_x[i] && theta <= emp_x[i + 1]) {
-        real dx = emp_x[i + 1] - emp_x[i];
-        if (dx > 0) {
-          real w = (theta - emp_x[i]) / dx;
-          result = emp_y[i] * (1 - w) + emp_y[i + 1] * w;
-        } else {
-          result = emp_y[i]; // fallback if x values are equal
-        }
-      }
-    }
-    return fmax(result, 1e-10); // enforce strictly positive
-  }
-}
+stan_single_case <- "// 
 data {
   int<lower=1> NObservations;           // the total number of observations
   int<lower=1> Nparameters;             // the total number of parameters for the independent variables
   matrix[NObservations,Nparameters] XF; // fixed effects matrix
-  real y[NObservations];        //dependent variable
+  vector[NObservations] y;        //dependent variable
   real sigma;
 
   // DATA from empirical prior
-  int<lower=1> emp_N;  // total number of observations for empirical prior
-  matrix[emp_N,Nparameters] emp_x; // value of the empirical prior
-  matrix[emp_N,Nparameters] emp_y; // density of the empirical prior
+  vector[Nparameters] mu_ctrl;
+  vector[Nparameters] sigma_ctrl;
 }
 parameters {
-    vector[Nparameters] beta;      //the regression parameters
+    vector[Nparameters] beta;             //the regression parameters
 }
 transformed parameters {
   vector[NObservations] mu;
@@ -172,7 +126,7 @@ transformed parameters {
 model {
   // priors
   for (j in 1:Nparameters) {
-    target += log(empirical_prior(beta[j], emp_x[,j], emp_y[,j], emp_N));
+    target += normal_lpdf(beta[j] | mu_ctrl[j], sigma_ctrl[j]);
   }
 
   // likelihood
