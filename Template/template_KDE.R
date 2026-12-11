@@ -32,8 +32,9 @@
 ##   structure, and research question.
 ##
 ## Purpose:
-##   This script provides a general structure for applying EBMSC to a new
-##   single-case dataset. It shows the main analytical steps required to:
+##   This script provides a general structure for applying the KDE-based
+##   EBMSC to a new single-case dataset.
+##   It shows the main analytical steps required to:
 ##
 ##   1. fit a Bayesian model to the control-group data using brms;
 ##   2. extract posterior distributions for the fixed-effect parameters;
@@ -61,10 +62,10 @@
 ##
 ## Reproducibility notes:
 ##   - Users should set random seeds where appropriate.
-##   - Users should report the R version, package versions, operating
-##     system, and Stan/C++ toolchain used for the analysis.
-##   - Because the method uses Bayesian sampling, numerical results may
-##     show small differences across machines and software versions.
+##
+## Main R packages:
+##   rstan version 2.39.0.9000
+##   brms version 2.23.0 
 ##
 ## Open-science use:
 ##   This template is included to make the EBMSC workflow transparent and
@@ -126,7 +127,7 @@ data_list <- list(
   emp_y = dens_prior_matrix$density       # Density values of the empirical prior
 )
 
-stan_single_case <- "// written by M.Scandola
+stan_single_case <- "//
 functions {
   real empirical_prior(
       real theta,    # the regression parameter
@@ -153,7 +154,7 @@ data {
   int<lower=1> NObservations;           // the total number of observations
   int<lower=1> Nparameters;             // the total number of parameters for the independent variables
   matrix[NObservations,Nparameters] XF; // fixed effects matrix
-  real y[NObservations];        //dependent variable
+  vector[NObservations] y;        //dependent variable
   real sigma;
 
   // DATA from empirical prior

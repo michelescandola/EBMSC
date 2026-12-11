@@ -138,7 +138,7 @@ The validation script is computationally demanding because it runs repeated simu
 Clone the repository from GitHub:
 
 ```bash
-git clone https://github.com/michelescandola/EBMSC.git
+git clone REMOVED FOR BLINDED REVIEW
 ```
 
 Then open the repository folder in R or RStudio.
@@ -248,7 +248,7 @@ The GitHub repository contains the version-controlled code and documentation.
 
 GitHub repository:
 
-https://github.com/michelescandola/EBMSC
+REMOVED FOR BLINDED REVIEW
 
 The OSF repository provides the archived open-science record associated with the article.
 
@@ -275,7 +275,7 @@ The template code is intentionally general and requires adaptation. Users applyi
 
 If you use this repository, please cite the associated article:
 
-> Scandola, M., & Makhloufi, S. (2026). *Single case analysis in neuropsychology: an Empirical Bayesian perspective.* https://osf.io/preprints/psyarxiv/c78py_v1
+> REMOVED FOR BLINDED REVIEW
 
 ## License
 
@@ -287,8 +287,6 @@ See the `LICENSE` file for details.
 
 For questions, comments, or issues, contact:
 
-Michele Scandola
-Department of Human Sciences, University of Verona
-[michele.scandola@univr.it](mailto:michele.scandola@univr.it)
+REMOVED FOR BLINDED REVIEW
 
 Issues and suggestions can also be submitted through GitHub issues.

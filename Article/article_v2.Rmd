@@ -8,13 +8,18 @@ output: word_document
 bibliography: "bibliography.bib"
 csl: apa.csl
 link-citations: true
+editor_options: 
+  chunk_output_type: console
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+options(knitr.kable.NA = '')
 
 library( DiagrammeR )
 library( brms )
+library( knitr )
+library( tidyverse )
 ```
 
 ## Abstract
@@ -83,17 +88,20 @@ Finally, there is a more conceptual problem involving the nature of the prior di
 
 Starting from this observation, we reasoned that a Bayesian approach able to support either the null or the alternative hypothesis, namely whether the single-case performance is similar to, or different from, the control group’s performance, would answer the research question more directly if the prior distribution were derived from the control group and then applied to the single case. This would make the question “Does the single case deviate from the control group?” more central to the inferential procedure. Moreover, this approach would remove the need for the neuropsychological researcher to select the prior distribution, simplifying the use of the method. Finally, because a different prior can be derived from the control group’s data for each tested parameter, this methodology would not force the whole analysis to use the same prior distribution for all fixed predictors.
 
-This revised methodology would no longer rely on a fully subjective prior specification, but would be more in line with an empirical-Bayesian approach [@maritz2018empirical]. The empirical-Bayesian approach relies on prior distributions that are directly derived from previous observations [@maritz2018empirical]. In this sense, the prior distribution has a frequency-based interpretation, and the concept of probability within the empirical-Bayesian framework is not purely subjective [@maritz2018empirical]. In the present case, this would give probability a more specific meaning, related to the question: “How much does the single case deviate from the control group?”. This new methodology is named Empirical Bayesian Multilevel Single Case method (EMBMSC).
+This revised methodology would no longer rely on a fully subjective prior specification, but would be more in line with an empirical-Bayesian approach [@maritz2018empirical]. The empirical-Bayesian approach relies on prior distributions that are directly derived from previous observations [@maritz2018empirical]. In this sense, the prior distribution has a frequency-based interpretation, and the concept of probability within the empirical-Bayesian framework is not purely subjective [@maritz2018empirical]. In the present case, this would give probability a more specific meaning, related to the question: “How much does the single case deviate from the control group?”. This new methodology is named Empirical Bayesian Multilevel Single Case method (EBMSC).
 
-In the present paper we aim to:
+The empirical priors can be constructed in two ways. In the Gaussian-based implementation, the prior for each regression coefficient is represented by a Gaussian distribution, with its mean and standard deviation estimated from the corresponding control-group posterior distribution. In the Kernel Density Estimation (KDE) based implementation, each prior is estimated from the control-group posterior draws using Gaussian kernel density estimation. KDE is a nonparametric method that estimates a smooth density by placing a kernel around each draw and combining them, allowing the prior to reflect features of the empirical distribution beyond a Gaussian shape.
 
-1.  formalise the model
-2.  provide a preliminary validation of the method
-3.  provide a tutorial to use this method in R [@Rcitation], with `brms` [@brmscitation] and Stan [@StanDevelopmentTeam2026; @rstancitation]
+In the present paper, we aim to:
 
-## Formalisation of the Empirical Bayesian Multilevel Single Case method (EMBMSC)
+1. formalise the EBMSC method, including two implementations: a KDE-based version and a Gaussian-based version, in which the control-group posterior draws are represented by a Gaussian distribution;
+2. compare the performance of these implementations with that of Crawford’s single-case t-test in a simulation study. Single-case data will be generated from Gaussian or Gamma distributions, and the difference between the single-case mean and the corresponding control-group mean will be set to 1, 1.5, or 2 control-group standard deviations;
+3. provide a sensitivity test of both the KDE- and the Gaussian-based EBMSC methods, changing variability and sample size of the control's group;
+4. provide a tutorial on applying the method in R [@Rcitation], using brms [@brmscitation] and Stan [@StanDevelopmentTeam2026; @rstancitation].
 
-Given a specific experimental, quasi-experimental, or observational design in which the aim is to compare a control group and a single case, the proposed methodology estimates the unknown parameters for the fixed and random effects from the control group as a first step. It is crucial that these estimates are not treated as point estimates, but as distributions. To reach this goal, we will apply a two-step procedure. First, we will fit a Bayesian model with non-informative priors to the control group, for example using brms [@brmscitation]. Second, from the posterior distributions of the fixed parameters, we will apply Gaussian kernel density estimation [@silverman2018density] to obtain the density functions that will be used as empirical priors in the single-case analysis.
+## Formalisation of the Empirical Bayesian Multilevel Single Case method (EBMSC)
+
+Given a specific experimental, quasi-experimental, or observational design in which the aim is to compare a control group and a single case, the proposed methodology estimates the unknown parameters for the fixed and random effects from the control group as a first step. It is crucial that these estimates are not treated as point estimates, but as distributions. To reach this goal, we will apply a two-step procedure. First, we will fit a Bayesian model with non-informative priors to the control group, for example using brms [@brmscitation]. Second, we will derive the empirical priors for the EBMSC model from the posterior distributions of the fixed-effect parameters. For the KDE-based EBMSC, we will apply Gaussian kernel density estimation (KDE) to estimate the full density function [@silverman2018density]. For the Gaussian-based EBMSC, we will use the mean and standard deviation of each posterior distribution to parameterise the prior. In both implementations, the residual-scale parameter was fixed to the pooled standard deviation of RTs in the control group. Alternatively, the single-case residual standard deviation could be estimated from the case data using a weakly informative prior, or assigned a prior specified independently of the control data. We did not adopt these alternatives because they would introduce an additional prior assumption for residual variability. Either alternative would also make the residual-scale specification rely on a different source of information from the regression priors, introducing an inconsistency in the method’s empirical-Bayesian framework. Fixing the residual scale to a control-group estimate maintains consistency with the empirical-Bayesian framework used in this study.
 
 As a second step, these empirical priors will be used in a Bayesian model fitted to the single-case data. The code implementing this procedure is available at **OSF REPOSITORY**.
 
@@ -109,7 +117,7 @@ Values between $\frac{1}{3}$ and $3$ will be treated as inconclusive, indicating
 
 See Figure 1 for a graphical representation of the procedure.
 
-```{r empirical-bayes-model-graph, echo=FALSE}
+```{r empirical-bayes-model-graph, echo=FALSE, fig.height=8, fig.width=10}
 library(DiagrammeR)
 
 grViz("
@@ -244,13 +252,15 @@ digraph empirical_bayes_model {
 
 ## Validation
 
-In order to validate the EBMSC method, we used the Body Sidedness Task dataset included in the `bmscstan` R package [@bmscstancitation], namely the `data.ctrl` dataset.
+To validate the EBMSC method, we compared the KDE-based and Gaussian-based versions of EBMSC with each other and with multiple applications of Crawford’s single-case t-test [@CrawfordGarthwaite2007].
+
+We used the Body Sidedness Task dataset included in the `bmscstan` R package [@bmscstancitation], namely the `data.ctrl` dataset.
 
 The dataset comes from the Body Sidedness Task (BST) [@OttoboniEtAl2005; @TessariEtAl2012]. The BST is an experimental paradigm derived from the seminal Simon task [@Simon1969], in which blue or red circles are presented on the left or right side of a computer screen. Participants are requested to identify the colour of the circles. They are required to respond with the right hand to blue circles and with the left hand to red circles. Although the spatial position of the circles is task-irrelevant, participants’ reaction times are usually longer when the circle appears on the opposite side with respect to the hand used to respond, for example when a blue circle is presented on the left side of the screen.
 
 In the BST, the circles are presented at the centre of the screen and are superimposed on a task-irrelevant image of a right or left hand, or of a right or left foot. Similarly to the Simon effect, when the laterality of the background image is incongruent with the hand required for the response, reaction times are longer [@OttoboniEtAl2005; @TessariEtAl2012].
 
-In the present dataset, the dependent variable is RT, namely reaction times. The independent variables are Congruency (congruent, incongruent), Body.District (foot, hand), and Side (left, right). ID is the unique identifier for each participant.
+In the present dataset, the dependent variable is RT, namely reaction times. The independent variables are Congruency (congruent, incongruent), Body.District (foot, hand), and Side (left, right). ID is the unique identifier for each participant ($\mathrm{N} = 16$).
 
 First, we fitted a Bayesian multilevel model to the control group data using the following function:
 
@@ -263,64 +273,308 @@ mdl <- brm(
 )
 ```
 
-Then, we extracted the posterior distributions for each fixed parameter and derived their density distributions using Gaussian kernel density estimation. These density distributions were used as empirical priors in the EBMSC model.
+Then, for each fixed-effect parameter, we extracted the posterior draws and estimated the corresponding density using Gaussian kernel density estimation (KDE). We also calculated the mean and standard deviation of each posterior distribution. We used the estimated density functions as empirical priors in the KDE-based EBMSC model. In the Gaussian-based EBMSC model, we used the corresponding means and standard deviations to parameterise the empirical priors.
 
-After this step, for 1,000 iterations, we simulated the reaction times of a single case with a total of 20 observations, corresponding to 5 observations per cell. The simulated design included the factors Body.District and Congruency.
+After this step, for 200 iterations, we simulated the reaction times of a single case with a total of 120 observations, corresponding to 30 observations per cell. The simulated design included the factors Body.District and Congruency. 
 
-To simulate a single case under the null hypothesis, namely with no difference from the control group, observations in each cell were generated from Gaussian distributions with means and standard deviations derived from the corresponding cells of the control group. To simulate a single case under the alternative hypothesis, the same procedure was used, with the exception of the Foot - Incongruent condition. In this condition, the standard deviation was kept equal to that of the corresponding control group cell, whereas the mean was shifted by adding one control-group standard deviation to the control-group mean.
+To simulate a single case under the null hypothesis (i.e., with no difference from the control group), we generated observations in each cell from either a Gaussian or a Gamma distribution. For each cell, the distribution’s mean and standard deviation were set to those of the corresponding control-group cell. For the Gamma distribution, we calculated the shape and scale parameters as $\mathrm{shape} = (\mu \div \sigma)^2$, $\mathrm{scale} = (\sigma^2 \div \mu)$, respectively, where $\mu$ and $\sigma$ are the mean and standard deviation of the corresponding control-group cell.
 
-The simulated single-case datasets under the null and alternative hypotheses were analysed using the proposed EBMSC methodology. The same simulated datasets were also analysed using frequentist Crawford’s t-tests, directly comparing the single case with the control group. For Crawford’s t-tests, p-values were corrected for four multiple comparisons using the Bonferroni procedure.
+To simulate a single case under the alternative hypothesis, we kept the standard deviation equal to that of the corresponding control-group cell. In the Foot–Congruent and Hand–Incongruent conditions, we shifted the mean subtracting 1, 1.5, or 2 control-group standard deviations. In the Foot–Incongruent and Hand–Congruent conditions, we added to the means the same amounts. This yielded twelve alternative combinations overall.
+
+The simulated single-case datasets under the null and alternative hypotheses were analysed using the proposed EBMSC methodologies. The same simulated datasets were also analysed using frequentist Crawford’s t-tests, directly comparing the single case with the control group. For Crawford’s t-tests, p-values were corrected for multiple comparisons with Bonferroni correction.
+
+Whenever any monitored EBMSC parameter had $\hat{R} > 1.01$, the simulated data were regenerated and the model refitted until all monitored parameters met the $\hat{R} \leq 1.01$ criterion [@GelmanRubin1992].
 
 ```{r}
+simulations <- data.frame(
+  method = c(
+    rep("Gaussian-based EBMSC", 6),
+    rep("KDE-based EBMSC", 6)
+  ),
+  distribution = rep(
+    c(rep("Gaussian", 3), rep("Gamma", 3)),
+    2
+  ),
+  shift_SD = rep(c(1, 1.5, 2), 4),
+  file = c(
+    "simulation_GAUSS_gaussian_data_1SD.RData",
+    "simulation_GAUSS_gaussian_data_halfSD.RData",
+    "simulation_GAUSS_gaussian_data_2SD.RData",
+    "simulation_GAUSS_gamma_data_1SD.RData",
+    "simulation_GAUSS_gamma_data_halfSD.RData",
+    "simulation_GAUSS_gamma_data_2SD.RData",
+    "simulation_KDE_gaussian_data_1SD.RData",
+    "simulation_KDE_gaussian_data_halfSD.RData",
+    "simulation_KDE_gaussian_data_2SD.RData",
+    "simulation_KDE_gamma_data_1SD.RData",
+    "simulation_KDE_gamma_data_halfSD.RData",
+    "simulation_KDE_gamma_data_2SD.RData"
+  ),
+  stringsAsFactors = FALSE
+)
 
-load("simulation_lm.RData")
+## data frame for results under H0
+results_H0 <- NULL
+## data frame for results under H1
+results_H1 <- NULL
+## data frame for results with BF10 < 1
+results_BFl1 <- NULL
 
-outH1 <- do.call("rbind", outH1)
-outH0 <- do.call("rbind", outH0)
+for (j in 1:nrow(simulations)) {
 
-resBH1 <- tapply(outH1$BF10, outH1$what, function(x) {
-  mean(x > 3)
-})
+  load(simulations$file[j])
 
-resBH1_uncertain <- tapply(outH1$BF10, outH1$what, function(x) {
-  mean(x <= 3 & x >= 1/3)
-})
+  outH1 <- do.call("rbind", outH1)
+  outH0 <- do.call("rbind", outH0)
 
-resBH0 <- tapply(outH0$BF10, outH0$what, function(x) {
-  mean(x < 1/3)
-})
+  resBH1 <- tapply(outH1$BF10, outH1$what, function(x) {
+    mean(x > 3)
+  })
 
-resBH0_1 <- tapply(outH0$BF10, outH0$what, function(x) {
-  mean(x <= 1)
-})
+  resBH1_uncertain <- tapply(outH1$BF10, outH1$what, function(x) {
+    mean(x <= 3 & x >= 1 / 3)
+  })
 
-resBH0_uncertain <- tapply(outH0$BF10, outH1$what, function(x) {
-  mean(x <= 3 & x >= 1/3)
-})
+  resBH0 <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x < 1 / 3)
+  })
 
-resBH0_error <- tapply(outH0$BF10, outH0$what, function(x) {
-  mean(x > 3)
-})
+  resBH0_1 <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x <= 1)
+  })
+  
+  resBH1_1 <- tapply(outH1$BF10, outH1$what, function(x) {
+    mean(x <= 1)
+  })
 
-frqH0 <- do.call("rbind", frqH0)
-frqH1 <- do.call("rbind", frqH1)
+  resBH0_uncertain <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x <= 3 & x >= 1 / 3)
+  })
 
-resFH0 <- mean(frqH0 < 0.05)
-resFH1 <- mean(frqH1 < 0.05)
+  resBH0_error <- tapply(outH0$BF10, outH0$what, function(x) {
+    mean(x > 3)
+  })
 
+  frqH0 <- do.call("rbind", frqH0)
+  frqH1 <- do.call("rbind", frqH1)
+
+  resFH0 <- any(frqH0 < 0.0125)
+  resFH1 <- any(frqH1 < 0.0125)
+  
+  results_H0 <- rbind(
+    results_H0,
+    data.frame(
+      Method = simulations$method[j],
+      Distribution = simulations$distribution[j],
+      "Shift (SDs)" = simulations$shift_SD[j],
+      "EBMSC I Type" = 100 * resBH0_error[4],
+      "EBMSC support null" = 100 * resBH0[4],
+      "EBMSC inconclusive" = 100 * resBH0_uncertain[4],
+      "Crawford I Type" = 100 * resFH0
+    )
+  )
+  
+  results_H1 <- rbind(
+    results_H1,
+    data.frame(
+      Method = simulations$method[j],
+      Distribution = simulations$distribution[j],
+      "Shift (SDs)" = simulations$shift_SD[j],
+      "EBMSC Power" = 100 * resBH1[4],
+      "EBMSC inconclusive" = 100 * resBH1_uncertain[4],
+      "Crawford Power" = 100 * resFH1
+    )
+  )
+  
+  results_BFl1 <- rbind(
+    results_BFl1,
+    data.frame(
+      Method = simulations$method[j],
+      Distribution = simulations$distribution[j],
+      "Shift (SDs)" = simulations$shift_SD[j],
+      "H1" = 100 * resBH1_1[4],
+      "H0" = 100 * resBH0_1[4]
+    )
+  )
+}
+
+knitr::kable(
+  results_H1,
+  digits = 1,
+  row.names = FALSE,
+  caption = paste0(
+    "**Table 1. Results under the alternative hypothesis (H1).** ",
+    "Each row reports results for one method, simulated distribution, ",
+    "and shift magnitude. EBMSC power is the percentage of simulations ",
+    "with $BF_{10} > 3$ for the Body.District $\\times$ Congruency ",
+    "interaction ($\\beta_3$). Crawford power is the percentage of ",
+    "having at least one single-case tests with $p < .0125$ each iteration. ",
+    "EBMSC results are inconclusive when $1/3 \\leq BF_{10} \\leq 3$."
+  )
+)
+
+# knitr::kable(
+#   results_H0,
+#   digits = 1,
+#   row.names = FALSE,
+#   caption = paste0(
+#     "**Table 2. Results under the null hypothesis (H0).** ",
+#     "Each row reports results for one method, simulated distribution, ",
+#     "and shift magnitude. EBMSC Type I error is the percentage of ",
+#     "simulations with $BF_{10} > 3$ for the Body.District $\\times$ ",
+#     "Congruency interaction ($\\beta_3$); support for the null is the ",
+#     "percentage with $BF_{10} < 1/3$. EBMSC results are inconclusive ",
+#     "when $1/3 \\leq BF_{10} \\leq 3$. Crawford Type I error is the ",
+#     "percentage of single-case tests with $p < .05$."
+#   )
+# )
 ```
 
-Results showed that, under the alternative hypothesis, EBMSC reached $BF_{10} > 3$ in `r round(resBH1[4], 1) * 100`% of cases for the Body.District $\times$ Congruency interaction. In comparison, Crawford’s t-test showed a power of `r round(resFH1, 1) * 100`%.
 
-Under the null hypothesis, EBMSC reached $BF_{10} > 3$ in `r round(resBH0_error[4], 1) * 100`% of cases for the Body.District $\times$ Congruency interaction, whereas Crawford’s t-test showed a Type I error rate of `r round(resFH0, 1) * 100`%.
+As shown in Table 1, under H1, the proportion of simulations with $BF_{10}>3$ increased with the magnitude of the shift. At 1 SD, power was higher for the Gaussian-based EBMSC (85.0% for Gaussian data and 86.0% for Gamma data) than for the KDE-based EBMSC (71.5% and 62.5%, respectively). Crawford’s tests yielded power of 0% at this shift. At 1.5 and 2 SD, all methods reached 100% power. Inconclusive EBMSC results occurred only at the 1 SD shift and were more frequent for the KDE-based method (28.5–37.5%) than for the Gaussian-based method (14.0–15.0%). These results suggest that the Gaussian-based EBMSC was more sensitive to the smallest shift, while both EBMSC methods performed similarly at larger shifts.
 
-Finally, under the null hypothesis, EBMSC showed $BF_{10} < \frac{1}{3}$ in `r round(resBH0[4], 1) * 100`% of cases for the Body.District $\times$ Congruency interaction.
+Under H0, no test showed a $BF_{10}>3$ or a statistically significant result. However, no EBMSC test yelded to a $BF_{10}<\frac{1}{3}$.
 
-Uncertain results under the alternative hypothesis were the `r round(resBH1_uncertain[4], 1) * 100`% of cases, and the `r round(resBH0_uncertain[4], 1) * 100`% of cases under the null hypothesis (i.e., $BF_{10} \leq 3$ and $BF_{10} \geq \frac{1}{3}$) for the Body.District $\times$ Congruency interaction.
+Interestingly, under H0, the KDE-based EBMSC yielded $BF_{10}<1$ in `r min(results_BFl1$H0[results_BFl1$Method == "KDE-based EBMSC"])`%–`r max(results_BFl1$H0[results_BFl1$Method == "KDE-based EBMSC"])`% of simulations. The corresponding range for the Gaussian-based EBMSC was `r min(results_BFl1$H0[results_BFl1$Method == "Gaussian-based EBMSC"])`%–`r max(results_BFl1$H0[results_BFl1$Method == "Gaussian-based EBMSC"])`% (Table 2).
 
-The whole code is reported in the **OSF REPOSITORY**.
+```{r}
+knitr::kable(
+  results_BFl1,
+  digits = 1,
+  row.names = FALSE,
+  caption = paste0(
+    "**Table 2. Results showing $BF_{10}<1$ under the alternative (H1) and " ,
+    "null hypothesis (H0).** ",
+    "Each row reports results for one method, simulated distribution, ",
+    "and shift magnitude. H1 is the percentage of simulations ",
+    "with $BF_{10} < 1$ for the Body.District $\\times$ Congruency ",
+    "interaction ($\\beta_3$) under the alternative hypothesis, while ",
+    "H0 is the corrispective under the null hypothesis"
+  )
+)
+```
+
+The whole code, and a table showing the results for all the regressors for the EBMSC models are reported in the **OSF REPOSITORY**.
+
+## Sensitivity Analysis
+
+We assessed the sensitivity of the KDE-based and Gaussian-based EBMSC
+methods using 100 simulations for each combination of control-group sample
+size and variability.
+
+The control-group sample size was varied across
+$N_{\mathrm{ctrl}} \in \{5, 10, 20, 40\}$. The within-cell variance was set
+to one, two, or five times the variance estimated for the corresponding cell
+in the BSE dataset. For these analyses, Congruency was the only fixed effect,
+with participant-specific random intercepts and Congruency slopes.
+
+Under the null hypothesis (H0), single-case data were simulated using the
+mean and standard deviation of the corresponding control-group cell. Under
+the alternative hypothesis (H1), the mean was shifted by two corresponding
+control-group standard deviations in the Incongruent condition.
+
+Sensitivity was evaluated as the proportion of simulations in which
+$BF_{10} > 3$. The results are reported separately for the intercept
+($\beta_0$, the estimated mean of the Congruent condition)
+and the Congruency coefficient ($\beta_1$, the estimated mean
+difference between the Incongrunet and the Congruent conditions).
+
+```{r}
+load("sensitivity.RData")
+
+results <- imap_dfr(
+  list(
+    H1_KDE   = outH1_KDE,
+    H1_gauss = outH1_gauss,
+    H0_KDE   = outH0_KDE,
+    H0_gauss = outH0_gauss
+  ),
+  function(x, method) {
+    bind_rows(x) %>%
+      mutate(Method = method)
+  }
+)
+
+summary_stats <- results %>%
+  group_by(var, n_ctr, what, Method) %>%
+  summarise(
+    pct_BF10_gt_3 = mean(BF10 > 3, na.rm = TRUE) * 100,
+    BF10_low = quantile(BF10, 0.025, na.rm = TRUE),
+    BF10_high = ifelse(
+      quantile(BF10, 0.975, na.rm = TRUE) > 100,
+      101, quantile(BF10, 0.975, na.rm = TRUE)
+    ),
+    .groups = "drop"
+  )
+
+sum_cols <- summary_stats %>%
+  filter(what %in% c("beta0", "beta1"), Method %in% c("H1_KDE", "H1_gauss")) %>%
+  group_by(var, n_ctr, Method) %>%
+  summarise(
+    pct_sum = sum(pct_BF10_gt_3),
+    .groups = "drop"
+  ) %>%
+  mutate(Method = paste0("Sum_", Method)) %>%
+  pivot_wider(names_from = Method, values_from = pct_sum)
+
+sens_table <- summary_stats %>%
+  mutate(
+    cell = sprintf(
+      "%.1f%%; [%.3g, %.3g]",
+      pct_BF10_gt_3, BF10_low, BF10_high
+    )
+  ) %>%
+  select(what, n_ctr, var, Method, cell) %>%
+  pivot_wider(names_from = Method, values_from = cell) %>%
+  left_join(sum_cols, by = c("var", "n_ctr")) %>%
+  mutate(what = if_else(what == "beta0", "$\\beta_0$", "$\\beta_1$")) %>%
+  rename(Parameter = what,
+    "Control's\\n sample size" = n_ctr,
+    "Control's\\n $\\sigma$ multiplier" = var)
+
+sens_table$Sum_H1_KDE[seq(from = 2, to = nrow(sens_table), by = 2)] <- NA
+sens_table$Sum_H1_gauss[seq(from = 2, to = nrow(sens_table), by = 2)] <- NA
+
+knitr::kable(
+  sens_table,
+  caption = paste0(
+    "**Table 3. Sensitivity analysis of the KDE-based and Gaussian-based ",
+    "EBMSC methods.** Each cell reports the percentage of simulations ",
+    "with $BF_{10} > 3$, followed by the 2.5th and 97.5th percentiles ",
+    "of the simulated $BF_{10}$ values. ",
+    "When the 97.5th percentile was greater than 100, we reported 101. ",
+    "Control-group sample size was ",
+    "$N_{\\mathrm{ctrl}} \\in \\{5, 10, 20, 40\\}$, and variance was ",
+    "set to 1, 2, or 5 times the corresponding cell variance. ",
+    "Single-case data were simulated under H0 and H1 as described in the ",
+    "text. The Sum_H1_KDE and Sum_H1_gauss columns show the sums of the ",
+    "percentages for $\\beta_0$ (the estimated mean of the ",
+    "Congruent condition) and",
+    "$\\beta_1$ (the estimated difference between the Incongrunent and ",
+    "the Congruent conditions); these sums are descriptive ",
+    "and are not joint success rates."
+  )
+)
+```
+
+Across H1 conditions, the sums of the percentages for $\beta_0$ and
+$\beta_1$ were similar for the two methods, although they were consistently
+higher for the KDE-based method. These sums are descriptive summaries across
+the two parameters and should not be interpreted as joint success rates.
+
+The Gaussian-based method more often yielded $BF_{10} > 3$ for the intercept
+$\beta_0$ than for the Congruency coefficient $\beta_1$. The KDE-based
+method more often yielded $BF_{10} > 3$ for $\beta_1$, suggesting that it may
+be more suitable when the aim is to detect an effect of Congruency under
+these simulation conditions.
+
+Under H0, neither method yielded $BF_{10} < 1/3$ in any of the tested
+conditions. Overall, performance changed little across the control-group
+sample sizes and variance levels.
 
 ## Tutorial
+
+For this tutorial, we used R version 4.6.2 [@Rcitation], the `rstan` package version 2.39.0.9000 [@rstancitation] and the `brms` package version 2.23.0 [@brmscitation].
 
 ### 1. Determining the Empirical Priors
 
@@ -375,7 +629,7 @@ dens_prior_matrix <- list(
 )
 ```
 
-Then, it is necessary to prepare a list containing all the data required to fit the single-case model using the empirical priors. This list includes the contrast matrix for the fixed effects of the single case, the dependent variable from the single case, and the empirical priors.
+Then, it is necessary to prepare a list containing all the data required to fit the single-case model using the empirical priors. This list includes the contrast matrix for the fixed effects of the single case, the dependent variable from the single case, and the empirical priors for both the KDE-based and the Gaussian-based EBMSC.
 
 ```
 model_matrix <- model.matrix(~ fixed effects, data = single_case_data)
@@ -387,22 +641,55 @@ data_list <- list(
   y = single_case_data$y,             # Dependent variable
   sigma = sigma,                      # Standard deviation of the control group
 
-  ## Data from the empirical prior
-  emp_N = nrow(dens_prior_matrix$density),# Number of points used to represent the empirical prior
-  emp_x = dens_prior_matrix$x,            # Values of the empirical prior
-  emp_y = dens_prior_matrix$density       # Density values of the empirical prior
+  ## DATA from empirical prior - KDE
+  emp_N = nrow(dens_prior_matrix$density), # total number of observations for empirical prior
+  emp_x = dens_prior_matrix$x, # value of the empirical prior
+  emp_y = dens_prior_matrix$density, # density of the empirical prior
+
+  ## DATA from empirical prior - Gaussian
+  mu_ctrl = prior_mean_sd$Estimate, ## mean of the empirical prior
+  sigma_ctrl = prior_mean_sd$Est.Error ## sd of the empirical prior
 )
 ```
-After this, the model can be fitted as follows:
+After this, the EBMSC model can be fitted using the `stan` function of the `rstan` package [@rstancitation].
+
+In the following lines we report both the Gaussian- and the KDE-based EBMSC models.
 
 ```
-stan_single_case <- "// written by M.Scandola
+stan_single_case_gaussian <- "
+data {
+  int<lower=1> NObservations;           // the total number of observations
+  int<lower=1> Nparameters;             // the total number of parameters for the independent variables
+  matrix[NObservations,Nparameters] XF; // fixed effects matrix
+  vector[NObservations] y; //dependent variable
+  real sigma;
+
+  // DATA from empirical prior
+  vector[Nparameters] mu_ctrl;
+  vector[Nparameters] sigma_ctrl;
+}
+parameters {
+    vector[Nparameters] beta;             //the regression parameters
+}
+transformed parameters {
+  vector[NObservations] mu;
+
+  mu = XF * beta;
+}
+model {
+  // priors
+  for (j in 1:Nparameters) {
+    target += normal_lpdf(beta[j] | mu_ctrl[j], sigma_ctrl[j]);
+  }
+
+  // likelihood
+  target += normal_lpdf(y| mu, sigma);
+}
+"
+
+stan_single_case_kde <- "
 functions {
-  real empirical_prior(
-      real theta,    # the regression parameter
-      vector emp_x,  # the vector of the observed values of the parameter theta
-      vector emp_y,  # the vector of the density of the parameter theta
-      int emp_N) {   # the total number of data points for the empirical priors
+  real empirical_prior(real theta, vector emp_x, vector emp_y, int emp_N) {
     real result = 1e-10; // default small value outside support
 
     for (i in 1:(emp_N - 1)) {
@@ -412,7 +699,7 @@ functions {
           real w = (theta - emp_x[i]) / dx;
           result = emp_y[i] * (1 - w) + emp_y[i + 1] * w;
         } else {
-          result = emp_y[i]; // fallback if x values are equal
+          result = emp_y[i]; // fallback if x values are equal (shouldn't happen)
         }
       }
     }
@@ -423,7 +710,7 @@ data {
   int<lower=1> NObservations;           // the total number of observations
   int<lower=1> Nparameters;             // the total number of parameters for the independent variables
   matrix[NObservations,Nparameters] XF; // fixed effects matrix
-  real y[NObservations];        //dependent variable
+  vector[NObservations] y; //dependent variable
   real sigma;
 
   // DATA from empirical prior
@@ -432,7 +719,7 @@ data {
   matrix[emp_N,Nparameters] emp_y; // density of the empirical prior
 }
 parameters {
-    vector[Nparameters] beta;      //the regression parameters
+    vector[Nparameters] beta;             //the regression parameters
 }
 transformed parameters {
   vector[NObservations] mu;
@@ -450,7 +737,10 @@ model {
 }
 "
 
-fit <- stan(model_code = stan_single_case, iter = 10000,
+fit_gaussian <- stan(model_code = stan_single_case_gaussian, iter = 10000,
+              data = data_list, chains = 4)
+              
+fit_kde <- stan(model_code = stan_single_case_kde, iter = 10000,
               data = data_list, chains = 4)
 ```
 
@@ -504,17 +794,21 @@ A relevant feature of EBMSC is that it can exploit a common structure of neurops
 
 For this reason, EBMSC is particularly appropriate when the single case provides repeated measures, such as multiple trials, several sessions, or longitudinal assessments. Repeated observations allow the model to estimate the single-case parameters more precisely and to distinguish more clearly between random variability and systematic deviations from the control-derived empirical prior. Conversely, when the single case is assessed only once, the method may be less informative. A single observation provides limited information about the variability of the patient’s performance and may make the posterior distribution strongly dependent on the empirical prior and on the likelihood assumptions. In this condition, EBMSC can be applied in principle, but the results should be interpreted cautiously.
 
-The preliminary validation presented in this paper suggests that EBMSC can detect a simulated deviation of the single case from the control group in a factorial design. Using the Body Sidedness Task dataset included in bmscstan, we simulated single-case data under the null and alternative hypotheses. Under the alternative hypothesis, EBMSC reached $BF_{10} > 3$ in a relevant proportion of cases for the Body.District $\times$ Congruency interaction and showed higher sensitivity than Crawford’s t-test in the same simulated condition. Under the null hypothesis, EBMSC showed a limited proportion of false evidence for the alternative hypothesis and often produced Bayes Factors compatible with the absence of a relevant deviation from the control-derived prior.
+The preliminary validation presented in this paper suggests that EBMSC can detect a simulated deviation of the single case from the control group in a factorial design. Using the Body Sidedness Task dataset included in `bmscstan`, we simulated single-case data under the null and alternative hypotheses. Under the alternative hypothesis, EBMSC reached $BF_{10} > 3$ in a relevant proportion of cases for the Body.District $\times$ Congruency interaction and showed higher sensitivity than Crawford’s t-test in the same simulated condition. Under the null hypothesis, EBMSC showed a limited proportion of false evidence for the alternative hypothesis and often produced Bayes Factors compatible with the absence of a relevant deviation from the control-derived prior.
 
-These results should be considered preliminary. The validation was based on one dataset, one Gaussian outcome, and one factorial structure. Moreover, the alternative hypothesis was simulated as a one-standard-deviation shift in a single experimental cell. This is useful to provide an initial test of the method, but it does not cover the range of situations that can occur in neuropsychological single-case studies. Future simulations should test different control-group sample sizes, different numbers of single-case observations, different effect sizes, non-Gaussian outcomes, ordinal responses, accuracy data, and more complex random-effect structures.
+These results should be considered preliminary because the simulations were based on one empirical control dataset and one factorial design. They examined Gaussian and Gamma outcomes, effect shifts of 1, 1.5, and 2 control-group standard deviations, and variation in control-group sample size and variance. The number of single-case observations was held constant, and other outcome types and design structures were not examined. Future simulations should use additional datasets and designs, vary the number of single-case observations and a broader range of effect sizes, and test other outcomes, including ordinal responses and accuracy data, as well as more complex random-effects structures.
 
 A specific issue concerns the interpretation of evidence in favour of the null hypothesis. In the present framework, $BF_{10} > 3$ was considered as evidence for a deviation of the single case from the control-derived empirical prior. Conversely, evidence in favour of the null hypothesis requires the symmetrical threshold $BF_{10} < \frac{1}{3}$. However, as shown by our simulations, this condition rarely occurs.
 
 This result may have two, not mutually exclusive, explanations. First, the empirical prior derived from the control group may be relatively dispersed, reducing the probability of obtaining strong evidence in favour of the null hypothesis. Second, this may reflect a practical constraint of single-case studies. In this context, the number of observations available to estimate the single-case parameters is often limited. As a consequence, the posterior distributions obtained from the single case may remain broad, making it difficult to reach the conventional threshold for evidence in favour of the null hypothesis.
 
-Nevertheless, our validation study showed that `r round(resBH0_1[4], 1) * 100`% of simulations showed $BF_{10} < 1$. This indicates that, in these cases, the data were more compatible with the null hypothesis than with the alternative hypothesis, although the evidence did not reach the conventional threshold of $BF_{10} < \frac{1}{3}$. Therefore, this result can be interpreted as weak evidence in favour of the null hypothesis, or as evidence against a clear deviation of the single case from the control-derived empirical prior.
+Nevertheless, our validation study showed that KDE-based EBMSC methods showed $BF_{10} < 1$ in `r min(results_BFl1$H0[results_BFl1$Method == "KDE-based EBMSC"])`%–`r max(results_BFl1$H0[results_BFl1$Method == "KDE-based EBMSC"])`% of simulations% of simulations . This indicates that, in these cases, the data were more compatible with the null hypothesis than with the alternative hypothesis, although the evidence did not reach the conventional threshold of $BF_{10} < \frac{1}{3}$. Therefore, this result can be interpreted as weak evidence in favour of the null hypothesis, or as evidence against a clear deviation of the single case from the control-derived empirical prior.
 
 In such cases, it may be useful to complement the EBMSC analysis with the `bmscstan` model, in order to further evaluate whether the single-case performance is compatible with the control group. This comparison should be interpreted cautiously, because the EBMSC and BMSC Bayes Factors have slightly different meanings. EBMSC evaluates whether the single case deviates from a control-derived empirical prior, whereas BMSC estimates the difference between the single case and the control group conditional on the researcher’s prior specifications.
+
+Finally, the validation and sensitivity analyses showed different patterns for the two EBMSC implementations. In the validation analysis, the single-case means were shifted symmetrically across cells. The Gaussian-based EBMSC showed higher power for the smallest shift, ranging from `r min(results_H1$EBMSC.Power[results_H1$Method == "Gaussian-based EBMSC"])`% to `r max(results_H1$EBMSC.Power[results_H1$Method == "Gaussian-based EBMSC"])`% across conditions. Both methods showed high power for the larger shifts.
+
+In the sensitivity analysis, the difference between the single case and the control group was asymmetric and confined to one cell. The Gaussian-based EBMSC more often indicated a difference in the intercept ($\beta_0$), corresponding to the estimated mean of the Congruent condition, than in the Congruency coefficient ($\beta_1$), corresponding to the estimated mean difference between the Incongruent and the Congruent conditions, where the simulations actually added a difference between the Control group and the Single case. The KDE-based method showed better performance in detecting the Congruency effect, although it did not do so consistently (Table 3).
 
 The method also has limitations. First, EBMSC depends on the control group used to derive the empirical priors. If the control group is small, biased, or highly variable, the empirical priors will reflect these characteristics. This is not different in principle from any comparison between a single case and controls, but in EBMSC the issue is more explicit because the control group directly defines the prior distributions. Second, Gaussian kernel density estimation requires choices concerning density approximation and smoothing. These choices may affect the empirical prior, especially when posterior distributions are asymmetric, multimodal, or poorly estimated. Third, the Savage-Dickey density ratio requires the definition of a null value. In the present implementation, this value is derived from the central tendency of the empirical prior. This choice is coherent with the goal of testing whether the single case deviates from the control-derived expectation, but it should always be reported.
 
@@ -526,19 +820,19 @@ Overall, EBMSC may represent a useful extension of single-case statistics. It al
 
 Single-case studies continue to be central in neuropsychology because they can reveal patterns of preserved and impaired performance that are difficult to observe in group averages. However, current experimental designs often require statistical methods that can model repeated observations, multiple factors, and dependency structures.
 
-The EBMSC method proposed in this paper provides an empirical-Bayesian approach to single-case analysis. The method derives empirical priors from the control group, uses them to fit the single-case data, and computes Bayes Factors through the Savage-Dickey density ratio. In this way, it directly addresses the question of whether the single case is compatible with, or deviates from, the control group.
+The EBMSC method proposed in this paper provides an empirical-Bayesian approach to single-case analysis. It derives empirical priors from the control group and uses them to fit the single-case data. We examined two implementations, with Gaussian-based and KDE-based priors, and computed Bayes factors using the Savage–Dickey density ratio. The method is intended to address whether the single case differs from the control-derived expectation.
 
-The method is particularly useful when the single case provides repeated observations. In this condition, the single-case parameters and their uncertainty can be estimated more reliably. In contrast, when the single case is assessed only once, the method may be less informative and should be used with caution.
+Both implementations are particularly useful when the single case provides repeated observations. In this condition, the single-case parameters and their uncertainty can be estimated more reliably. In contrast, when the single case is assessed only once, the method may be less informative and should be used with caution.
 
-A further advantage is that the control group does not need to be assessed longitudinally. The control group can provide empirical priors from a single assessment, and these priors can then be used to evaluate a single case across repeated sessions or longitudinal time points. This may be useful in clinical neuropsychology, where repeated assessments of patients are often informative, whereas repeated assessments of controls may be difficult to obtain.
+A further advantage is that the control group does not need to be assessed longitudinally. A single assessment of the control group can provide empirical priors that are then used to evaluate a single case across repeated sessions or longitudinal time points. This may be useful in clinical neuropsychology, where repeated assessments of patients are often informative, whereas repeated assessments of controls may be difficult to obtain.
 
-The preliminary validation suggests that EBMSC can detect simulated deviations in a factorial design and can provide interpretable evidence under both null and alternative conditions. However, further validation is necessary before considering the method fully established. Future work should test different sample sizes, different numbers of observations in the single case, different outcome distributions, longitudinal designs, and more complex multilevel structures.
+The preliminary validation evaluated Gaussian and Gamma outcomes and effect shifts of 1, 1.5, and 2 control-group standard deviations. The sensitivity analysis examined different control-group sample sizes and variance levels. Both implementations detected larger, symmetrically distributed effects, but their performance differed for smaller or asymmetric effects. The Gaussian-based EBMSC showed higher power for the smallest symmetric shift, whereas the KDE-based method performed better at detecting the Congruency effect when the shift was confined to a single cell. Further validation is necessary before the method can be considered fully established. Future work should test additional datasets and designs, vary the number of observations in the single case, examine a broader range of effect sizes and outcome distributions, and include longitudinal designs and more complex multilevel structures.
 
-In conclusion, EBMSC should be considered a first formalisation of an empirical-Bayesian approach to multilevel single-case analysis. By deriving the prior distribution from the control group, the method keeps the inferential focus on the central question of single-case neuropsychology: whether the individual patient differs from the control-derived expectation.
+In conclusion, EBMSC should be considered a first formalisation of an empirical-Bayesian approach to multilevel single-case analysis. By deriving prior information from the control group, the method keeps the inferential focus on a central question in single-case neuropsychology: whether an individual patient differs from the control-derived expectation.
 
 ## Open science statement
 
-This article is available as a reproducible article written as an R Markdown document in the associated OSF repository: https://osf.io/fxb6d/.
+This article is available as a reproducible article written as an R Markdown document in the associated OSF repository: REMOVED FOR BLINDED REVIEW
 
 Moreover, the same OSF repository includes the code used to validate the methodology and the template for applying this methodology.
 
